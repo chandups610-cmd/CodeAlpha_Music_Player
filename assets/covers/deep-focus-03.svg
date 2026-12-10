@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071a15"/>
+      <stop offset="60%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#071a15" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+  <rect x="90" y="199" width="24" height="129" rx="12" fill="#34d399" opacity="0.42"/><rect x="138" y="176" width="24" height="158" rx="12" fill="#059669" opacity="0.42"/><rect x="186" y="243" width="24" height="187" rx="12" fill="#34d399" opacity="0.42"/><rect x="234" y="220" width="24" height="106" rx="12" fill="#059669" opacity="0.42"/><rect x="282" y="197" width="24" height="135" rx="12" fill="#34d399" opacity="0.42"/><rect x="330" y="174" width="24" height="164" rx="12" fill="#059669" opacity="0.42"/><rect x="378" y="241" width="24" height="193" rx="12" fill="#34d399" opacity="0.42"/><rect x="426" y="218" width="24" height="112" rx="12" fill="#059669" opacity="0.42"/><rect x="474" y="195" width="24" height="141" rx="12" fill="#34d399" opacity="0.42"/>
+  <text x="44" y="510" fill="#ffffff" fill-opacity="0.68" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3">DEEP FOCUS</text>
+  <text x="44" y="548" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Mind in Motion</text>
+</svg>

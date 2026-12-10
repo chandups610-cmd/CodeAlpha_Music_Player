@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090b21"/>
+      <stop offset="60%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#090b21" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+  <circle cx="499" cy="476" r="1.6" fill="#ffffff" opacity="0.45"/><circle cx="102" cy="153" r="2.5" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="175" cy="250" r="3.4000000000000004" fill="#ffffff" opacity="0.73"/><circle cx="248" cy="347" r="1.6" fill="#ffffff" opacity="0.8700000000000001"/><circle cx="321" cy="444" r="2.5" fill="#ffffff" opacity="0.45"/><circle cx="394" cy="121" r="3.4000000000000004" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="467" cy="218" r="1.6" fill="#ffffff" opacity="0.73"/><circle cx="70" cy="315" r="2.5" fill="#ffffff" opacity="0.8700000000000001"/><circle cx="143" cy="412" r="3.4000000000000004" fill="#ffffff" opacity="0.45"/><circle cx="216" cy="89" r="1.6" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="289" cy="186" r="2.5" fill="#ffffff" opacity="0.73"/><circle cx="362" cy="283" r="3.4000000000000004" fill="#ffffff" opacity="0.8700000000000001"/><circle cx="435" cy="380" r="1.6" fill="#ffffff" opacity="0.45"/><circle cx="508" cy="477" r="2.5" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="111" cy="154" r="3.4000000000000004" fill="#ffffff" opacity="0.73"/><circle cx="184" cy="251" r="1.6" fill="#ffffff" opacity="0.8700000000000001"/><circle cx="257" cy="348" r="2.5" fill="#ffffff" opacity="0.45"/><circle cx="330" cy="445" r="3.4000000000000004" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="403" cy="122" r="1.6" fill="#ffffff" opacity="0.73"/><circle cx="476" cy="219" r="2.5" fill="#ffffff" opacity="0.8700000000000001"/><circle cx="79" cy="316" r="3.4000000000000004" fill="#ffffff" opacity="0.45"/><circle cx="152" cy="413" r="1.6" fill="#ffffff" opacity="0.5900000000000001"/><circle cx="300" cy="270" r="110" fill="#6366f1" opacity="0.28"/>
+  <text x="44" y="510" fill="#ffffff" fill-opacity="0.68" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3">AMBIENT</text>
+  <text x="44" y="548" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Floating Through Space</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#180822"/>
+      <stop offset="60%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#ec4899" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f472b6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#180822" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+  
+        <path d="M-20 340 C120 320, 280 410, 440 230 C520 140, 580 210, 620 180 L620 600 L-20 600 Z" fill="#ec4899" opacity="0.35"/>
+        <path d="M-20 410 C150 280, 320 344, 470 300 C540 240, 580 290, 620 260 L620 600 L-20 600 Z" fill="#f472b6" opacity="0.28"/>
+  <text x="44" y="510" fill="#ffffff" fill-opacity="0.68" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3">AMBIENT</text>
+  <text x="44" y="548" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Aurora Nights</text>
+</svg>

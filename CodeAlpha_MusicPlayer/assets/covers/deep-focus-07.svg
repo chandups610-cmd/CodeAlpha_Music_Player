@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1124"/>
+      <stop offset="60%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0b1124" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+  
+        <circle cx="300" cy="270" r="190" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.35"/>
+        <circle cx="300" cy="270" r="140" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0.5"/>
+        <circle cx="300" cy="270" r="88" fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.7"/>
+        <circle cx="300" cy="270" r="34" fill="#60a5fa" opacity="0.35"/>
+  <text x="44" y="510" fill="#ffffff" fill-opacity="0.68" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3">DEEP FOCUS</text>
+  <text x="44" y="548" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Beyond Distraction</text>
+</svg>

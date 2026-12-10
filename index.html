@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <script>
+    try {
+      var t = JSON.parse(localStorage.getItem('theme'));
+      if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  </script>
+  <meta name="theme-color" content="#121212">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AuraWave</title>
+  <meta name="description" content="A modern, responsive, Spotify-inspired web music player built with vanilla HTML5, CSS3, and JavaScript for GitHub Pages.">
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  
+  <!-- Early Theme Initialization to prevent flash and ensure immediate sync -->
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('theme');
+        if (!saved) {
+          var user = localStorage.getItem('aw_session_user');
+          if (user) {
+            var u = JSON.parse(user);
+            var s = JSON.parse(localStorage.getItem((u.id || '') + '_settings') || '{}');
+            saved = s.theme;
+          }
+        }
+        if (!saved) saved = 'dark';
+        var effective = saved;
+        if (saved === 'system') {
+          effective = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', effective);
+        document.documentElement.setAttribute('data-theme-preference', saved);
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Core Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=20261206_v1">
+</head>
+<body>
+
+  <!-- App Main Viewport Grid (100dvh, Page Never Scrolls) -->
+  <div class="app app-layout hide-right-panel" id="app">
+    
+    <!-- ==========================================================================
+         1. LEFT SIDEBAR
+         ========================================================================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
+      <!-- App Brand & Logo -->
+      <div class="sidebar-brand">
+        <a href="#home" class="sidebar-brand-link" id="sidebar-brand-link" aria-label="AuraWave Home" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;flex:1;min-width:0;">
+          <div class="brand-logo" aria-hidden="true" style="flex-shrink:0;">
+            <svg class="logo-svg" viewBox="0 0 32 32" width="28" height="28" fill="none">
+              <circle cx="16" cy="16" r="14" stroke="url(#logo-grad)" stroke-width="2.5" />
+              <path d="M10 16C10 12.6863 12.6863 10 16 10C19.3137 10 22 12.6863 22 16" stroke="url(#logo-grad)" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M12.5 19C12.5 17.067 14.067 15.5 16 15.5C17.933 15.5 19.5 17.067 19.5 19" stroke="url(#logo-grad)" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="16" cy="21.5" r="1.5" fill="url(#logo-grad)"/>
+              <defs>
+                <linearGradient id="logo-grad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#8b5cf6"/>
+                  <stop offset="0.5" stop-color="#ec4899"/>
+                  <stop offset="1" stop-color="#06b6d4"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <span class="brand-name logo-text" id="brand-name">AuraWave</span>
+        </a>
+        <button type="button" class="icon-btn sidebar-toggle sidebar-toggle-btn" id="sidebar-toggle" aria-label="Expand sidebar" aria-expanded="false" title="Toggle sidebar">
+          <i class="fa-solid fa-bars" id="sidebar-toggle-icon"></i>
+        </button>
+      </div>
+
+      <!-- Main Navigation Menu -->
+      <nav class="nav sidebar-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li>
+            <a href="#home" class="nav-item nav-link active" id="nav-home" data-view="home">
+              <span class="nav-icon"><i class="fa-solid fa-house"></i></span>
+              <span class="nav-label">Home</span>
+            </a>
+          </li>
+          <li>
+            <a href="#search" class="nav-item nav-link" id="nav-search" data-view="search">
+              <span class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+              <span class="nav-label">Search</span>
+            </a>
+          </li>
+          <li>
+            <a href="#library" class="nav-item nav-link" id="nav-library" data-view="library">
+              <span class="nav-icon"><i class="fa-solid fa-layer-group"></i></span>
+              <span class="nav-label">Your Library</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <hr class="sidebar-divider">
+
+      <!-- Secondary Quick Links: Liked Songs, Create Playlist, Recently Played -->
+      <div class="sidebar-quick-nav" style="display:flex;flex-direction:column;gap:4px;">
+        <a href="#liked" class="nav-item nav-link" id="nav-liked" data-view="liked" title="Liked Songs">
+          <span class="nav-icon"><i class="fa-solid fa-heart" style="color:#ec4899;"></i></span>
+          <span class="nav-label">Liked Songs</span>
+          <span class="liked-count-badge" id="sidebar-liked-count" style="margin-left:auto;font-size:11px;opacity:0.8;">0</span>
+        </a>
+
+        <button type="button" class="nav-item nav-link create-playlist-btn" id="create-playlist-btn" aria-label="Create playlist" title="Create Playlist">
+          <span class="nav-icon"><i class="fa-solid fa-plus"></i></span>
+          <span class="nav-label">Create Playlist</span>
+        </button>
+
+        <a href="#recent" class="nav-item nav-link" id="nav-recent" data-view="recent" title="Recently Played">
+          <span class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+          <span class="nav-label">Recently Played</span>
+        </a>
+        <a href="#queue" class="nav-item nav-link" id="nav-queue" data-view="queue" title="Play Queue">
+          <span class="nav-icon"><i class="fa-solid fa-list-ol"></i></span>
+          <span class="nav-label">Queue</span>
+        </a>
+      </div>
+
+      <hr class="sidebar-divider">
+
+      <!-- Scrollable User Playlists Section -->
+      <div class="library-section sidebar-playlist-scroll" id="sidebar-playlist-scroll">
+        <div class="dynamic-playlists" id="sidebar-playlists"></div>
+      </div>
+
+      <!-- Sidebar Footer Links -->
+      <div class="sidebar-footer" id="sidebar-footer" style="padding: 12px 16px; margin-top: auto; border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.08));">
+        <a href="#settings" class="nav-item nav-link" id="nav-settings" data-view="settings" title="Settings" style="font-size: 13px; opacity: 0.85; display: flex; align-items: center; gap: 10px;">
+          <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+          <span class="nav-label">Settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ==========================================================================
+         2. CENTER MAIN CONTENT AREA (Scrolls on its own)
+         ========================================================================== -->
+    
+
+      <!-- Scrollable Main Content Container -->
+      <main class="main main-content" id="main" tabindex="-1">
+<!-- Top Bar (Sticky inside center area, solid on scroll) -->
+      <header class="top-bar" id="top-bar">
+        <!-- Navigation History Buttons -->
+        <div class="history-controls">
+          <button type="button" class="history-btn" id="history-back" aria-label="Go back" disabled title="Go back">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="history-btn" id="history-forward" aria-label="Go forward" disabled title="Go forward">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button type="button" class="history-btn" id="history-home" aria-label="Home" title="Home">
+            <i class="fa-solid fa-house"></i>
+          </button>
+        </div>
+
+        <!-- Top Search Box (opens Search View with live results) -->
+        <div class="top-search-wrap" role="search">
+          <i class="fa-solid fa-magnifying-glass search-input-icon"></i>
+          <input 
+            type="search" 
+            class="top-search-input" 
+            id="top-search-input" 
+            placeholder="What do you want to play?" 
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="What do you want to play?"
+          >
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" style="display: none;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Top Right Actions: User Profile Menu & Theme Toggle -->
+        <div class="top-right-actions">
+          <button type="button" class="icon-btn theme-quick-btn" id="theme-toggle" aria-label="Switch to light theme" title="Toggle theme">
+            <i class="fa-solid fa-moon" id="theme-icon"></i>
+          </button>
+          <button type="button" class="icon-btn" id="sleep-btn" aria-label="Sleep timer" title="Sleep timer">
+            <i class="fa-solid fa-bed"></i>
+            <span id="sleep-badge" class="badge" hidden></span>
+          </button>
+          <button type="button" class="icon-btn" id="devices-btn" aria-label="Connect to a device" title="Connect to a device">
+            <i class="fa-solid fa-laptop-file"></i>
+          </button>
+          <button type="button" class="icon-btn" id="extras-btn" aria-label="Lyrics, visualizer and equalizer" aria-expanded="false" aria-controls="extras-panel" title="Lyrics, visualizer and equalizer">
+            <i class="fa-solid fa-sliders"></i>
+          </button>
+
+          <div class="profile-dropdown-wrap">
+            <button type="button" class="profile-btn" id="profile-btn" aria-label="User profile menu" aria-expanded="false" aria-haspopup="true">
+              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="profile-avatar">
+              <span class="profile-username">Alex Rivera</span>
+              <i class="fa-solid fa-caret-down profile-caret"></i>
+            </button>
+
+            <!-- Profile Dropdown Menu (Closes on Outside Click or Esc) -->
+            <div class="profile-menu" id="profile-menu" role="menu" aria-label="User menu">
+              <div class="menu-item-header">
+                <span class="user-name">Alex Rivera</span>
+                <span class="user-tier">Premium Plan</span>
+              </div>
+              <div class="menu-divider"></div>
+              <a href="#profile" class="menu-item" role="menuitem" id="menu-profile" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;"><i class="fa-regular fa-user"></i><span>Profile</span></a>
+              <a href="#settings" class="menu-item" role="menuitem" id="menu-settings" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+              <button type="button" class="menu-item" role="menuitem" id="menu-theme-toggle">
+                <i class="fa-solid fa-circle-half-stroke"></i>
+                <span>Switch Theme</span>
+              </button>
+              <div class="menu-divider"></div>
+              <button type="button" class="menu-item logout-item" role="menuitem" id="menu-logout">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Log out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+        <!-- Dynamic Cover Color Ambient Gradient Overlay -->
+        <div class="dynamic-gradient-bg" id="dynamic-gradient-bg" aria-hidden="true"></div>
+
+        <!-- Router Dynamic View Container -->
+        <div class="router-view-container" id="router-view-container"></div>
+
+        <!-- VIEW 1: HOME VIEW -->
+        <section class="view-panel" id="view-home" style="display: none;" aria-label="Home">
+          <!-- Time-based Greeting & Quick 6-Grid -->
+          <div class="home-greeting-section">
+            <h1 class="greeting-heading" id="greeting-heading">Good evening</h1>
+            <div class="quick-access-grid" id="quick-access-grid">
+              <!-- Populated by JS with up to 6 quick playlists -->
+            </div>
+          </div>
+
+          <!-- Section 1: Made for You -->
+          <section class="shelf-section" id="shelf-made-for-you-section">
+            <div class="shelf-header">
+              <div class="shelf-title-wrap">
+                <h2 class="shelf-title">Made for You</h2>
+                <span class="shelf-sub">Curated daily mixes based on your taste</span>
+              </div>
+              <button type="button" class="shelf-see-all" id="see-all-made-for-you" data-target="library">Show all</button>
+            </div>
+            <div class="shelf-wrapper">
+              <button type="button" class="shelf-arrow shelf-arrow-left" data-target="row-made-for-you" aria-label="Scroll left"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="shelf-scroll-row" id="row-made-for-you"></div>
+              <button type="button" class="shelf-arrow shelf-arrow-right" data-target="row-made-for-you" aria-label="Scroll right"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </section>
+
+          <!-- Section 2: Recently Played -->
+          <section class="shelf-section" id="shelf-recently-played-section">
+            <div class="shelf-header">
+              <div class="shelf-title-wrap">
+                <h2 class="shelf-title">Recently Played</h2>
+                <span class="shelf-sub">Jump back into your recent listens</span>
+              </div>
+              <div class="shelf-actions-wrap" style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" class="btn-clear-history" id="home-clear-history-btn" aria-label="Clear recently played history" title="Clear history">
+                  <i class="fa-solid fa-trash-can"></i>
+                  <span>Clear history</span>
+                </button>
+                <button type="button" class="shelf-see-all" id="see-all-recently-played" data-target="library">Show all</button>
+              </div>
+            </div>
+            <div class="shelf-wrapper">
+              <button type="button" class="shelf-arrow shelf-arrow-left" data-target="row-recently-played" aria-label="Scroll left"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="shelf-scroll-row" id="row-recently-played"></div>
+              <button type="button" class="shelf-arrow shelf-arrow-right" data-target="row-recently-played" aria-label="Scroll right"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </section>
+
+          <!-- Section 3: Popular -->
+          <section class="shelf-section" id="shelf-popular-section">
+            <div class="shelf-header">
+              <div class="shelf-title-wrap">
+                <h2 class="shelf-title">Popular</h2>
+                <span class="shelf-sub">Most played tracks by listeners</span>
+              </div>
+              <button type="button" class="shelf-see-all" id="see-all-popular" data-target="library">Show all</button>
+            </div>
+            <div class="shelf-wrapper">
+              <button type="button" class="shelf-arrow shelf-arrow-left" data-target="row-popular" aria-label="Scroll left"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="shelf-scroll-row" id="row-popular"></div>
+              <button type="button" class="shelf-arrow shelf-arrow-right" data-target="row-popular" aria-label="Scroll right"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </section>
+
+          <!-- Section 4: New Releases -->
+          <section class="shelf-section" id="shelf-new-releases-section">
+            <div class="shelf-header">
+              <div class="shelf-title-wrap">
+                <h2 class="shelf-title">New Releases</h2>
+                <span class="shelf-sub">Fresh drops, singles, and newest albums</span>
+              </div>
+              <button type="button" class="shelf-see-all" id="see-all-new-releases" data-target="library">Show all</button>
+            </div>
+            <div class="shelf-wrapper">
+              <button type="button" class="shelf-arrow shelf-arrow-left" data-target="row-new-releases" aria-label="Scroll left"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="shelf-scroll-row" id="row-new-releases"></div>
+              <button type="button" class="shelf-arrow shelf-arrow-right" data-target="row-new-releases" aria-label="Scroll right"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </section>
+        
+          <!-- Section 5: Browse by Mood (Chill, Workout, Focus, Party) -->
+          <section class="shelf-section" id="shelf-moods-section">
+            <div class="shelf-header">
+              <div class="shelf-title-wrap">
+                <h2 class="shelf-title">Browse by Mood</h2>
+                <span class="shelf-sub">Playlists curated for how you feel right now</span>
+              </div>
+            </div>
+            <div class="shelf-wrapper">
+              <div class="shelf-scroll-row" id="row-home-moods">
+                <div class="music-card mood-card" data-mood="Chill" style="background:linear-gradient(135deg, #8b5cf6, #c084fc);padding:20px;border-radius:10px;cursor:pointer;min-width:160px;height:120px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;">
+                  <h3 style="font-size:1.25rem;font-weight:700;margin:0;">Chill</h3>
+                  <i class="fa-solid fa-mug-hot" style="font-size:24px;align-self:flex-end;opacity:0.85;"></i>
+                </div>
+                <div class="music-card mood-card" data-mood="Workout" style="background:linear-gradient(135deg, #f43f5e, #fb7185);padding:20px;border-radius:10px;cursor:pointer;min-width:160px;height:120px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;">
+                  <h3 style="font-size:1.25rem;font-weight:700;margin:0;">Workout</h3>
+                  <i class="fa-solid fa-dumbbell" style="font-size:24px;align-self:flex-end;opacity:0.85;"></i>
+                </div>
+                <div class="music-card mood-card" data-mood="Focus" style="background:linear-gradient(135deg, #10b981, #14b8a6);padding:20px;border-radius:10px;cursor:pointer;min-width:160px;height:120px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;">
+                  <h3 style="font-size:1.25rem;font-weight:700;margin:0;">Focus</h3>
+                  <i class="fa-solid fa-brain" style="font-size:24px;align-self:flex-end;opacity:0.85;"></i>
+                </div>
+                <div class="music-card mood-card" data-mood="Party" style="background:linear-gradient(135deg, #f59e0b, #ef4444);padding:20px;border-radius:10px;cursor:pointer;min-width:160px;height:120px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;">
+                  <h3 style="font-size:1.25rem;font-weight:700;margin:0;">Party</h3>
+                  <i class="fa-solid fa-champagne-glasses" style="font-size:24px;align-self:flex-end;opacity:0.85;"></i>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 2: SEARCH VIEW -->
+        <section class="view-panel" id="view-search" aria-label="Search" role="region" style="display: none;">
+          <!-- Mobile Full-Width Search Input (Visible on mobile <= 768px) -->
+          <div class="search-mobile-bar" id="search-mobile-bar">
+            <div class="mobile-search-input-wrap" role="search">
+              <i class="fa-solid fa-magnifying-glass search-input-icon"></i>
+              <input 
+                type="search" 
+                class="mobile-search-input" 
+                id="mobile-search-input" 
+                placeholder="What do you want to play?" 
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="What do you want to play?"
+              >
+              <button type="button" class="search-clear-btn" id="mobile-search-clear-btn" aria-label="Clear search" style="display: none;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Filter Chips (Visible ONLY when there is a search query) -->
+          <div class="search-filter-chips" id="search-filter-chips" role="toolbar" aria-label="Search result filters" style="display: none;">
+            <button type="button" class="chip active" data-search-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-search-filter="songs" aria-pressed="false">Songs</button>
+            <button type="button" class="chip" data-search-filter="artists" aria-pressed="false">Artists</button>
+            <button type="button" class="chip" data-search-filter="albums" aria-pressed="false">Albums</button>
+            <button type="button" class="chip" data-search-filter="playlists" aria-pressed="false">Playlists</button>
+          </div>
+
+          <!-- Recent Searches Section (Shown when search is empty and recent searches exist) -->
+          <div class="search-recent-section" id="search-recent-section" style="display: none;">
+            <div class="search-recent-header">
+              <h2 class="search-section-heading">Recent searches</h2>
+              <button type="button" class="btn-clear-recent" id="btn-clear-recent-all">Clear all</button>
+            </div>
+            <div class="search-recent-list" id="search-recent-list">
+              <!-- Dynamically populated recent search pills -->
+            </div>
+          </div>
+
+          <!-- Browse All Categories Section (When query is empty) -->
+          <div class="search-browse-section" id="search-browse-section">
+            <h2 class="search-category-title">Browse all</h2>
+            <div class="category-cards-grid" id="category-cards-grid">
+              <!-- 12+ colorful cards with top-left text and bottom-right tilted clipped image -->
+            </div>
+          </div>
+
+          <!-- Brief Skeleton Loader (Shown for ~150ms during live typing) -->
+          <div class="search-skeleton-loader" id="search-skeleton-loader" style="display: none;" aria-hidden="true">
+            <div class="skeleton-top-songs-row">
+              <div class="skeleton-card skeleton-top-card"></div>
+              <div class="skeleton-songs-col">
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Live Results Container -->
+          <div class="search-results-section" id="search-results-section" style="display: none;">
+            <!-- Screen reader live announcement region -->
+            <div class="sr-only" id="search-aria-announcer" aria-live="polite"></div>
+
+            <!-- All Groups View (Default) -->
+            <div class="search-all-groups" id="search-all-groups">
+              <!-- Top Result & Songs Dual Column Layout -->
+              <div class="search-top-songs-row" id="search-top-songs-row">
+                <!-- Top Result Featured Card Column -->
+                <div class="search-top-result-col" id="search-top-result-col">
+                  <h2 class="search-section-heading">Top result</h2>
+                  <div class="top-result-card" id="search-top-result-card" tabindex="0" role="button">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+
+                <!-- Matching Songs Column (Up to 5) -->
+                <div class="search-songs-col" id="search-songs-col">
+                  <div class="search-heading-row">
+                    <h2 class="search-section-heading" id="search-songs-heading">Songs</h2>
+                    <button type="button" class="btn-show-all-songs" id="btn-show-all-songs">Show all</button>
+                  </div>
+                  <div class="search-songs-list" id="search-songs-list" role="list">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Matching Artists Horizontal Row -->
+              <div class="search-group-section" id="search-artists-section">
+                <h2 class="search-section-heading" id="search-artists-heading">Artists</h2>
+                <div class="search-cards-row search-artists-row" id="search-artists-row"></div>
+              </div>
+
+              <!-- Matching Albums Horizontal Row -->
+              <div class="search-group-section" id="search-albums-section">
+                <h2 class="search-section-heading" id="search-albums-heading">Albums</h2>
+                <div class="search-cards-row" id="search-albums-row"></div>
+              </div>
+
+              <!-- Matching Playlists Horizontal Row -->
+              <div class="search-group-section" id="search-playlists-section">
+                <h2 class="search-section-heading" id="search-playlists-heading">Playlists</h2>
+                <div class="search-cards-row" id="search-playlists-row"></div>
+              </div>
+            </div>
+
+            <!-- Filtered Single Group View (When Songs, Artists, Albums, or Playlists chip is active) -->
+            <div class="search-filtered-view" id="search-filtered-view" style="display: none;">
+              <h2 class="search-section-heading" id="search-filtered-heading">Results</h2>
+              <div class="search-filtered-content" id="search-filtered-content"></div>
+            </div>
+
+            <!-- Friendly No Results Found State -->
+            <div class="no-results-state" id="no-results-state" style="display: none;">
+              <div class="no-results-icon-wrap">
+                <i class="fa-solid fa-magnifying-glass no-results-icon"></i>
+              </div>
+              <h3 id="no-results-title">No results found for "<span id="no-results-query"></span>"</h3>
+              <p class="no-results-hint">Check the spelling or try different keywords.</p>
+              <button type="button" class="btn-primary-compact" id="btn-clear-no-results">Clear Search</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: PLAYLIST VIEW (Album / Custom Playlist Details) -->
+                <!-- VIEW 3: PLAYLIST VIEW (Album / Custom Playlist Details) -->
+        <section class="view-panel" id="view-playlist" aria-label="Playlist View" style="display: none;">
+          <!-- Collection Skeleton Loader (200ms preview) -->
+          <div class="collection-skeleton" id="collection-skeleton-loader" style="display: none;" aria-hidden="true">
+            <div class="skeleton-hero">
+              <div class="skeleton-cover skeleton-shimmer"></div>
+              <div class="skeleton-info">
+                <div class="skeleton-line skeleton-tag skeleton-shimmer"></div>
+                <div class="skeleton-line skeleton-title skeleton-shimmer"></div>
+                <div class="skeleton-line skeleton-desc skeleton-shimmer"></div>
+                <div class="skeleton-line skeleton-meta skeleton-shimmer"></div>
+              </div>
+            </div>
+            <div class="skeleton-rows">
+              <div class="skeleton-line skeleton-row skeleton-shimmer"></div>
+              <div class="skeleton-line skeleton-row skeleton-shimmer"></div>
+              <div class="skeleton-line skeleton-row skeleton-shimmer"></div>
+              <div class="skeleton-line skeleton-row skeleton-shimmer"></div>
+              <div class="skeleton-line skeleton-row skeleton-shimmer"></div>
+            </div>
+          </div>
+
+          <!-- Collection 404 / Not Found State -->
+          <div class="collection-not-found" id="collection-not-found" style="display: none;">
+            <div class="not-found-card">
+              <i class="fa-solid fa-circle-exclamation not-found-icon"></i>
+              <h2 class="not-found-title">This page isn't available</h2>
+              <p class="not-found-desc">The playlist or album you're looking for doesn't exist, has been removed, or the link is invalid.</p>
+              <button type="button" class="btn-primary-compact" id="btn-collection-home">
+                <i class="fa-solid fa-house"></i>
+                <span>Go to Home</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collection Real Content -->
+          <div class="collection-content" id="collection-content">
+            <!-- Large Playlist / Album Hero Header -->
+            <div class="playlist-hero" id="playlist-hero">
+              <div class="playlist-hero-cover-wrap" id="playlist-hero-cover-wrap">
+                <img src="" alt="" class="playlist-hero-cover" id="playlist-hero-cover">
+                <div class="playlist-hero-cover-overlay" id="playlist-hero-cover-overlay" title="Click to edit playlist cover">
+                  <i class="fa-solid fa-camera"></i>
+                  <span>Choose photo</span>
+                </div>
+              </div>
+              <div class="playlist-hero-info">
+                <span class="playlist-type-tag" id="playlist-type-tag">PUBLIC PLAYLIST</span>
+                <div class="playlist-title-edit-wrap">
+                  <h1 class="playlist-hero-title" id="playlist-hero-title" title="Click to rename playlist">Playlist Title</h1>
+                  <button type="button" class="hero-edit-title-btn" id="hero-edit-title-btn" aria-label="Edit playlist details" title="Edit details">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                </div>
+                <div class="playlist-hero-sub" id="playlist-hero-sub">
+                  <p class="playlist-hero-desc" id="playlist-hero-desc">Curated tracks and chill beats.</p>
+                </div>
+                <div class="playlist-hero-meta">
+                  <span class="playlist-creator" id="playlist-creator">AuraWave</span>
+                  <span class="meta-dot">•</span>
+                  <span id="playlist-song-count">0 songs</span>
+                  <span class="meta-dot">•</span>
+                  <span id="playlist-total-duration">0 min</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Playlist Action Bar: Play Button, Shuffle, Like, More Options, Filter & Sort -->
+            <div class="playlist-action-bar" id="playlist-action-bar">
+              <div class="collection-action-left" id="collection-action-left">
+                <button type="button" class="hero-play-btn" id="hero-play-btn" aria-label="Play collection" title="Play">
+                  <i class="fa-solid fa-play" id="hero-play-icon"></i>
+                </button>
+                <button type="button" class="hero-action-btn" id="hero-shuffle-btn" aria-label="Shuffle collection" aria-pressed="false" title="Shuffle">
+                  <i class="fa-solid fa-shuffle"></i>
+                </button>
+                <button type="button" class="hero-action-btn" id="hero-like-btn" aria-label="Save to library" title="Save to Your Library">
+                  <i class="fa-regular fa-heart" id="hero-like-icon"></i>
+                </button>
+                <div class="hero-more-wrap">
+                  <button type="button" class="hero-action-btn" id="hero-more-btn" aria-label="More options" aria-haspopup="true" aria-expanded="false" title="More Options">
+                    <i class="fa-solid fa-ellipsis"></i>
+                  </button>
+                  <div class="playlist-dropdown-menu" id="playlist-dropdown-menu" role="menu" style="display: none;">
+                    <button type="button" class="menu-item" id="pl-menu-play" role="menuitem"><i class="fa-solid fa-play"></i><span>Play</span></button>
+                    <button type="button" class="menu-item" id="pl-menu-add-queue" role="menuitem"><i class="fa-solid fa-list"></i><span>Add to queue</span></button>
+                    <button type="button" class="menu-item" id="pl-menu-pin" role="menuitem"><i class="fa-solid fa-thumbtack"></i><span id="pl-menu-pin-text">Pin to Your Library</span></button>
+                    <button type="button" class="menu-item" id="pl-menu-go-artist" role="menuitem" style="display: none;"><i class="fa-solid fa-user"></i><span>Go to artist</span></button>
+                    <button type="button" class="menu-item" id="pl-menu-add-to-playlist" role="menuitem" style="display: none;"><i class="fa-solid fa-folder-plus"></i><span>Add all to playlist</span></button>
+                    <button type="button" class="menu-item" id="pl-menu-download-json" role="menuitem" style="display: none;"><i class="fa-solid fa-download"></i><span>Download as JSON</span></button>
+                    <div class="menu-divider" id="pl-menu-custom-divider"></div>
+                    <button type="button" class="menu-item" id="pl-menu-edit" role="menuitem"><i class="fa-solid fa-pen"></i><span>Edit details</span></button>
+                    <button type="button" class="menu-item text-danger" id="pl-menu-delete" role="menuitem"><i class="fa-solid fa-trash-can"></i><span>Delete playlist</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Controls: In-Page Live Filter & Sort by Dropdown -->
+              <div class="collection-action-right" id="collection-action-right">
+                <div class="collection-filter-wrap">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="search" id="collection-filter-input" class="collection-filter-input" placeholder="Filter in this page" autocomplete="off" spellcheck="false" aria-label="Filter songs in this collection">
+                  <button type="button" id="collection-filter-clear" class="collection-filter-clear" aria-label="Clear filter" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <div class="collection-sort-wrap">
+                  <label for="collection-sort-select" class="collection-sort-label" title="Sort collection by">
+                    <i class="fa-solid fa-arrow-down-wide-short"></i>
+                  </label>
+                  <select id="collection-sort-select" class="collection-sort-select" aria-label="Sort collection by">
+                    <option value="custom">Custom order</option>
+                    <option value="title">Title</option>
+                    <option value="artist">Artist</option>
+                    <option value="album">Album</option>
+                    <option value="duration">Duration</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Song Table with Clickable Sort Headers & Sticky Header -->
+            <div class="song-table-container">
+              <table class="song-table" id="song-table" aria-label="Songs in this collection">
+                <thead>
+                  <tr>
+                    <th class="col-num" id="th-col-num"><button type="button" class="th-sort-btn" data-sort-col="index"># <i class="fa-solid fa-sort sort-indicator"></i></button></th>
+                    <th class="col-title" id="th-col-title"><button type="button" class="th-sort-btn" data-sort-col="title">Title <i class="fa-solid fa-sort sort-indicator"></i></button></th>
+                    <th class="col-album" id="th-col-album"><button type="button" class="th-sort-btn" data-sort-col="album">Album <i class="fa-solid fa-sort sort-indicator"></i></button></th>
+                    <th class="col-date" id="th-col-date"><button type="button" class="th-sort-btn" data-sort-col="date">Date Added <i class="fa-solid fa-sort sort-indicator"></i></button></th>
+                    <th class="col-time" id="th-col-time"><button type="button" class="th-sort-btn" data-sort-col="duration"><i class="fa-regular fa-clock"></i> <i class="fa-solid fa-sort sort-indicator"></i></button></th>
+                  </tr>
+                </thead>
+                <tbody id="playlist-song-rows">
+                  <!-- Dynamically generated rows with hover play, equalizer, selection, and context menu -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- "Find Songs to Add" / Recommended Section (Visible on Custom Playlists) -->
+            <div class="playlist-find-songs" id="playlist-find-songs">
+              <div class="find-songs-header">
+                <div class="find-songs-titles">
+                  <h3 class="find-songs-heading">Find songs to add</h3>
+                  <span class="find-songs-sub">Add songs directly from the catalog to this playlist</span>
+                </div>
+                <div class="find-songs-search-wrap">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="search" id="find-songs-search-input" class="find-songs-input" placeholder="Search songs, artists, or albums to add" autocomplete="off">
+                </div>
+              </div>
+              <div class="find-songs-list" id="find-songs-results">
+                <!-- Dynamically populated catalog recommendations with "+ Add" button -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: YOUR LIBRARY VIEW -->
+        <section class="view-panel" id="view-library" aria-label="Your Library" style="display: none;">
+          <!-- Library View Header & Controls Toolbar -->
+          <div class="library-header-section">
+            <div class="library-title-row">
+              <div class="library-heading-wrap">
+                <h1 class="library-view-heading">Your Library</h1>
+                <span class="library-count-badge" id="library-total-count">0 items</span>
+              </div>
+              <div class="library-header-actions">
+                <button type="button" class="btn-primary-compact" id="lib-create-playlist-btn" aria-label="Create playlist" title="Create Playlist">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>New Playlist</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Library Control Bar: Filter Chips, Search, Sort & View Mode Toggle -->
+            <div class="library-controls-bar">
+              <!-- Filter Chips (All, Playlists, Liked Songs) -->
+              <div class="library-filter-chips" role="toolbar" aria-label="Library content filters">
+                <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-filter="playlists" aria-pressed="false">Playlists</button>
+                <button type="button" class="chip" data-filter="liked" aria-pressed="false">Liked Songs</button>
+              </div>
+
+              <!-- Search & Sort & View Toggle Controls -->
+              <div class="library-actions-group">
+                <!-- Search Box (Debounced 200ms) -->
+                <div class="library-search-box">
+                  <i class="fa-solid fa-magnifying-glass lib-search-icon"></i>
+                  <input type="search" class="lib-search-input" id="lib-search-input" placeholder="Search in Your Library" autocomplete="off" spellcheck="false" aria-label="Search in Your Library">
+                  <button type="button" class="lib-search-clear" id="lib-search-clear" aria-label="Clear library search" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+
+                <!-- Sort Dropdown -->
+                <div class="library-sort-box">
+                  <label for="library-sort-select" class="sort-label">
+                    <i class="fa-solid fa-arrow-down-wide-short"></i>
+                  </label>
+                  <select class="library-sort-select" id="library-sort-select" aria-label="Sort library by">
+                    <option value="recents">Recents</option>
+                    <option value="alpha_asc">Alphabetical (A-Z)</option>
+                    <option value="alpha_desc">Alphabetical (Z-A)</option>
+                    <option value="recently_added">Recently Added</option>
+                  </select>
+                </div>
+
+                <!-- View Mode Toggle (Grid vs List) -->
+                <div class="library-view-toggle" role="group" aria-label="View mode toggle">
+                  <button type="button" class="view-toggle-btn active" id="view-toggle-grid" aria-label="Grid view" title="Grid View" aria-pressed="true">
+                    <i class="fa-solid fa-grip"></i>
+                  </button>
+                  <button type="button" class="view-toggle-btn" id="view-toggle-list" aria-label="List view" title="List View" aria-pressed="false">
+                    <i class="fa-solid fa-list"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recently Played Section inside Library -->
+          <div class="library-recently-played-section" id="library-recently-played-section" style="display: none;">
+            <div class="library-section-header">
+              <div class="section-title-wrap">
+                <h2 class="library-section-title"><i class="fa-solid fa-clock-rotate-left"></i> Recently Played</h2>
+                <span class="library-section-sub">Songs you've played recently</span>
+              </div>
+              <button type="button" class="btn-clear-history" id="lib-clear-history-btn" aria-label="Clear recently played history" title="Clear history">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Clear history</span>
+              </button>
+            </div>
+            <div class="library-recent-row" id="lib-recent-row">
+              <!-- Dynamically populated cards with play and like buttons -->
+            </div>
+          </div>
+
+          <!-- Dynamic Content Container (Grid or List View) -->
+          <div class="library-content-container view-grid" id="library-content-container" role="region" aria-label="Library collection items">
+            <!-- Dynamically populated cards or rows -->
+          </div>
+
+          <!-- Friendly Empty State Container -->
+          <div class="library-empty-state" id="library-empty-state" style="display: none;">
+            <div class="empty-icon-wrap" id="empty-icon-wrap">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <h3 class="empty-title" id="empty-title">No items found</h3>
+            <p class="empty-desc" id="empty-desc">Try clearing your search or filter to see your library.</p>
+            <button type="button" class="btn-primary-compact" id="empty-action-btn">Create Playlist</button>
+          </div>
+
+          <!-- Mobile Floating Action Button -->
+          <button type="button" class="mobile-fab-btn" id="mobile-fab-create-playlist" aria-label="Create new playlist" title="Create Playlist">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </section>
+
+        <!-- VIEW 5: SYNCHRONIZED LYRICS VIEW -->
+        <section class="view-panel" id="view-lyrics" aria-label="Synchronized Lyrics" style="display: none;">
+          <div class="lyrics-backdrop" id="lyrics-backdrop" aria-hidden="true"></div>
+          <div class="lyrics-header">
+            <div class="lyrics-track-info">
+              <span class="lyrics-tag">LYRICS</span>
+              <h2 class="lyrics-song-title" id="lyrics-song-title">Song Title</h2>
+              <p class="lyrics-song-artist" id="lyrics-song-artist">Artist Name</p>
+            </div>
+            <button type="button" class="lyrics-close-btn" id="lyrics-close-btn" aria-label="Close lyrics view" title="Close Lyrics (Esc)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="lyrics-scroll-container" id="lyrics-scroll-container">
+            <div class="lyrics-lines" id="lyrics-lines">
+              <!-- Synced lyric lines inserted dynamically via JS -->
+            </div>
+            <div class="lyrics-empty" id="lyrics-empty" style="display: none;">
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8 15h8"></path>
+                <circle cx="9" cy="9" r="1.5" fill="currentColor"></circle>
+                <circle cx="15" cy="9" r="1.5" fill="currentColor"></circle>
+              </svg>
+              <h3>No lyrics available for this song</h3>
+              <p>Kick back and immerse yourself in the instrumental soundscape.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: ARTIST PROFILE VIEW -->
+        <section class="view-panel" id="view-artist" aria-label="Artist Profile" style="display: none;">
+          <div class="artist-view-content" id="artist-view-content"></div>
+        </section>
+
+      </main>
+
+    
+
+    <!-- ==========================================================================
+         4. BOTTOM NOW-PLAYING BAR (Three Parts, Always Visible)
+         ========================================================================== -->
+    <footer class="player-bar" id="player-bar" role="region" aria-label="Audio Playback Bar">
+      
+      <!-- Mini Progress Line on Mobile Top Edge -->
+      <div class="mini-progress-line mini-progress" id="mini-progress-line" aria-hidden="true">
+        <div class="mini-progress-fill" id="mini-progress-fill"></div>
+      </div>
+
+      <!-- PART A: LEFT (cover 56x56, song-info, like button, expand button) -->
+      <div class="player-left" id="player-left">
+        <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=120&q=80" alt="" class="bar-cover" id="bar-cover" width="56" height="56">
+        <div class="song-info bar-track-info" id="bar-track-info">
+          <div class="bar-title-wrap" id="bar-title-wrap">
+            <span class="song-title bar-song-title" id="bar-song-title" role="button" tabindex="0" title="Click to open fullscreen">Select a track</span>
+          </div>
+          <span class="song-artist bar-song-artist" id="bar-song-artist" role="button" tabindex="0" title="View artist details in right panel">AuraWave</span>
+        </div>
+        <button type="button" class="bar-heart-btn" id="bar-heart-btn" aria-label="Save to Liked Songs" title="Save to Liked Songs (L)" aria-pressed="false">
+          <svg class="heart-svg heart-outline" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <svg class="heart-svg heart-filled" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="none" style="display: none;">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn np-expand" id="np-expand" aria-label="Expand Now Playing" title="Expand Now Playing" aria-expanded="false">
+          <i class="fa-solid fa-chevron-up"></i>
+        </button>
+      </div>
+
+      <!-- PART B: CENTER (player-controls row above player-progress) -->
+      <div class="player-center">
+        <div class="player-controls player-buttons">
+          <button type="button" class="ctrl-icon-btn" id="bar-shuffle-btn" aria-label="Enable shuffle" title="Enable shuffle (S)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>
+            </svg>
+            <span class="active-dot"></span>
+          </button>
+
+          <button type="button" class="ctrl-icon-btn" id="bar-prev-btn" aria-label="Previous track" title="Previous (P)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm12.354.146a.5.5 0 0 1 .646.474v12.76a.5.5 0 0 1-.79.407L8.71 12.407a.5.5 0 0 1 0-.814l9.5-6.38a.5.5 0 0 1 .144-.067z"/>
+            </svg>
+          </button>
+
+          <button type="button" class="bar-play-pause-btn" id="bar-play-pause-btn" aria-label="Play" title="Play (Space)">
+            <svg class="bar-play-icon" id="bar-play-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <svg class="bar-pause-icon" id="bar-pause-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display: none;">
+              <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <div class="buffer-spinner" id="buffer-spinner" hidden></div>
+            <svg class="bar-spinner-icon" id="bar-spinner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" style="display: none;">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-dasharray="28" stroke-dashoffset="10" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <button type="button" class="ctrl-icon-btn" id="bar-next-btn" aria-label="Next track" title="Next (N)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5.646 5.146a.5.5 0 0 0-.646.474v12.76a.5.5 0 0 0 .79.407L15.29 12.407a.5.5 0 0 0 0-.814L5.79 5.213a.5.5 0 0 0-.144-.067z"/>
+            </svg>
+          </button>
+
+          <button type="button" class="ctrl-icon-btn" id="bar-repeat-btn" aria-label="Enable repeat" title="Enable repeat (R)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+            </svg>
+            <span class="bar-repeat-badge" id="bar-repeat-badge" aria-hidden="true">1</span>
+          </button>
+        </div>
+
+        <div class="player-progress playback-timeline">
+          <span class="time-stamp" id="bar-current-time">0:00</span>
+          <div class="slider progress-bar-wrap" id="progress-slider" role="slider" tabindex="0"
+               aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 minutes 0 seconds">
+            <div class="slider-buffer progress-buffered" id="progress-buffered"></div>
+            <div class="slider-fill progress-fill" id="progress-fill"></div>
+            <div class="slider-thumb progress-thumb" id="progress-thumb"></div>
+            <div class="progress-tooltip" id="progress-tooltip" aria-hidden="true">0:00</div>
+          </div>
+          <span class="time-stamp" id="bar-total-duration">0:00</span>
+        </div>
+      </div>
+
+      <!-- PART C: RIGHT (lyrics/extras, queue, fullscreen, mute, volume slider) -->
+      <div class="player-right">
+        <button type="button" class="ctrl-icon-btn" id="bar-lyrics-btn" aria-label="Lyrics" title="Lyrics (Y)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9 10h6"/><path d="M9 14h4"/>
+          </svg>
+        </button>
+
+        <button type="button" class="ctrl-icon-btn" id="bar-panel-toggle-btn" aria-label="Toggle queue panel" title="Queue panel (Q)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button type="button" class="ctrl-icon-btn" id="bar-fullscreen-btn" aria-label="Fullscreen player" title="Fullscreen player (F)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+
+        <div class="volume-box" id="volume-box">
+          <button type="button" class="ctrl-icon-btn" id="bar-mute-btn" aria-label="Mute" title="Mute / Unmute (M)">
+            <svg class="vol-svg vol-high" id="vol-svg-high" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg class="vol-svg vol-med" id="vol-svg-med" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <svg class="vol-svg vol-low" id="vol-svg-low" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+              <path d="M15.5 12a3.5 3.5 0 0 0 0-0.1"/>
+            </svg>
+            <svg class="vol-svg vol-mute" id="vol-svg-mute" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+              <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+          <div class="slider volume-slider-wrap" id="volume-slider" role="slider" tabindex="0"
+               aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
+            <div class="slider-fill volume-fill" id="volume-fill" style="width: 80%;"></div>
+            <div class="slider-thumb volume-thumb" id="volume-thumb" style="left: 80%;"></div>
+            <div class="volume-tooltip" id="volume-tooltip">80%</div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  <!-- ==========================================================================
+         3. RIGHT PANEL (Now Playing, About the Artist, Queue)
+         ========================================================================== -->
+    <aside class="right-panel" id="right-panel" aria-label="Now Playing and Queue Details">
+      <!-- Right Panel Header with Close Button -->
+      <div class="right-panel-header">
+        <h2 class="right-panel-title" id="right-panel-title">Now Playing</h2>
+        <button type="button" class="panel-close-btn" id="right-panel-close-btn" aria-label="Close right panel" title="Close Panel">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Right Panel Scrollable Content -->
+      <div class="right-panel-content">
+        <!-- 1. Large Cover & Track Meta -->
+        <div class="rp-now-playing-card">
+          <div class="rp-cover-wrap">
+            <img src="" alt="" class="rp-cover" id="rp-cover">
+          </div>
+          <div class="rp-track-meta">
+            <div class="rp-text">
+              <h3 class="rp-song-title" id="rp-song-title">Song Title</h3>
+              <p class="rp-song-artist" id="rp-song-artist">Artist Name</p>
+            </div>
+            <button type="button" class="rp-heart-btn" id="rp-heart-btn" aria-label="Like track" title="Save to Liked Songs">
+              <i class="fa-regular fa-heart" id="rp-heart-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. About the Artist Card -->
+        <div class="rp-artist-card">
+          <div class="rp-artist-banner-wrap">
+            <img src="" alt="" class="rp-artist-banner" id="rp-artist-banner">
+            <span class="rp-about-tag">About the artist</span>
+          </div>
+          <div class="rp-artist-info">
+            <h4 class="rp-artist-name" id="rp-artist-name">Artist Name</h4>
+            <span class="rp-artist-listeners" id="rp-artist-listeners">1,420,500 monthly listeners</span>
+            <p class="rp-artist-bio" id="rp-artist-bio">
+              Innovative producer and composer crafting immersive sonic atmospheres with rich analog synths and modern beats.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. Up Next Queue Section (Draggable Reorder & Remove) -->
+        <div class="rp-queue-section">
+          <div class="queue-section-header">
+            <h4 class="queue-heading">Next up</h4>
+            <button type="button" class="queue-clear-btn" id="queue-clear-btn">Clear queue</button>
+          </div>
+          <div class="queue-list" id="queue-list">
+            <!-- Dynamic Queue items inserted with drag-and-drop & remove buttons -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div><!-- /.app -->
+
+  <!-- Full-screen Now Playing (Mobile Only) -->
+    <section class="np-overlay" id="np-overlay" role="dialog" aria-modal="true" aria-label="Now playing" hidden>
+      <header class="np-header" id="np-header">
+        <button type="button" class="icon-btn" id="np-close" aria-label="Close Now Playing" title="Close Now Playing">
+          <i class="fa-solid fa-chevron-down"></i>
+        </button>
+        <span class="np-header-title">Now Playing</span>
+        <span class="np-header-spacer"></span>
+      </header>
+
+      <div class="np-body">
+        <img class="np-art" id="np-art" alt="Album art" src="">
+        <div class="np-meta">
+          <div class="np-text">
+            <h2 class="np-title" id="np-title">Select a track</h2>
+            <p class="np-artist" id="np-artist">AuraWave</p>
+          </div>
+          <button type="button" class="icon-btn" id="np-like" aria-label="Like" aria-pressed="false" title="Save to Liked Songs">
+            <i class="fa-regular fa-heart"></i>
+          </button>
+        </div>
+
+        <div class="slider" id="np-progress" role="slider" tabindex="0" aria-label="Seek"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="slider-fill"></div>
+          <div class="slider-thumb"></div>
+        </div>
+        <div class="np-times"><span id="np-current">0:00</span><span id="np-total">0:00</span></div>
+
+        <div class="np-controls">
+          <button type="button" class="icon-btn" id="np-shuffle" aria-label="Shuffle" title="Shuffle playback"><i class="fa-solid fa-shuffle"></i></button>
+          <button type="button" class="icon-btn" id="np-prev" aria-label="Previous" title="Previous track"><i class="fa-solid fa-backward-step"></i></button>
+          <button type="button" class="icon-btn np-play" id="np-play" aria-label="Play" title="Play"><i class="fa-solid fa-play"></i></button>
+          <button type="button" class="icon-btn" id="np-next" aria-label="Next" title="Next track"><i class="fa-solid fa-forward-step"></i></button>
+          <button type="button" class="icon-btn" id="np-repeat" aria-label="Repeat" title="Repeat playback"><i class="fa-solid fa-repeat"></i></button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Extras Panel: Lyrics, Audio Visualizer, Equalizer, Sleep Timer -->
+    <aside class="extras-panel" id="extras-panel" aria-label="Extras" aria-hidden="true">
+      <div class="extras-header">
+        <div class="extras-tabs" role="tablist" aria-label="Extras sections">
+          <button type="button" role="tab" data-tab="lyrics" aria-selected="true">Lyrics</button>
+          <button type="button" role="tab" data-tab="visualizer" aria-selected="false">Visualizer</button>
+          <button type="button" role="tab" data-tab="eq" aria-selected="false">Equalizer</button>
+          <button type="button" role="tab" data-tab="sleep" aria-selected="false">Sleep</button>
+        </div>
+        <button type="button" class="icon-btn" id="extras-close" aria-label="Close panel">&times;</button>
+      </div>
+
+      <section class="extras-section" data-panel="lyrics" role="tabpanel">
+        <div id="lyrics-body" class="lyrics-body" tabindex="0"></div>
+      </section>
+
+      <section class="extras-section" data-panel="visualizer" role="tabpanel" hidden>
+        <canvas id="visualizer" aria-label="Audio visualizer" role="img"></canvas>
+        <button type="button" class="chip" id="viz-mode">Mode: Bars</button>
+        <p class="muted" id="viz-note" hidden></p>
+      </section>
+
+      <section class="extras-section" data-panel="eq" role="tabpanel" hidden>
+        <label for="eq-preset" class="muted">Preset</label>
+        <select id="eq-preset"></select>
+        <div id="eq-bands" class="eq-bands"></div>
+        <button type="button" class="chip" id="eq-reset">Reset to Flat</button>
+      </section>
+
+      <section class="extras-section" data-panel="sleep" role="tabpanel" hidden>
+        <div id="sleep-options" class="sleep-options"></div>
+        <p id="sleep-status" class="muted" aria-live="polite">Timer is off.</p>
+        <button type="button" class="chip" id="sleep-cancel" hidden>Cancel timer</button>
+      </section>
+    </aside>
+
+  <!-- ==========================================================================
+       MODALS, CONTEXT MENUS & TOASTS
+       ========================================================================== -->
+
+  <!-- Modal: Create & Edit Playlist -->
+  <div class="modal-overlay" id="create-playlist-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-playlist-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-playlist-title">Create New Playlist</h3>
+        <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="create-playlist-form" class="modal-form">
+        <!-- Error Alert Container -->
+        <div class="form-error-msg" id="playlist-form-error" style="display: none;" role="alert"></div>
+
+        <input type="hidden" id="edit-playlist-id" value="">
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="new-playlist-name" class="form-label">Playlist Name</label>
+            <span class="char-counter" id="playlist-name-char-count">0/40</span>
+          </div>
+          <input type="text" id="new-playlist-name" class="form-input" placeholder="My Playlist #1" required maxlength="40" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="new-playlist-desc" class="form-label">Description (Optional)</label>
+            <span class="char-counter" id="playlist-desc-char-count">0/150</span>
+          </div>
+          <textarea id="new-playlist-desc" class="form-textarea" placeholder="Add an optional description" rows="2" maxlength="150"></textarea>
+        </div>
+
+        <!-- Cover Choice: Preset Gradient or Upload Image -->
+        <div class="form-group">
+          <label class="form-label">Playlist Cover Art</label>
+          <div class="cover-selection-wrap">
+            <div class="cover-preview-box" id="cover-preview-box">
+              <img src="" alt="Cover Preview" id="cover-preview-img" style="display: none;">
+              <div class="gradient-preview" id="gradient-preview" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);">
+                <i class="fa-solid fa-music"></i>
+              </div>
+            </div>
+
+            <div class="cover-options-right">
+              <span class="sub-label">Choose a preset gradient:</span>
+              <div class="gradient-swatches" id="gradient-swatches">
+                <button type="button" class="swatch active" data-gradient="linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);" title="Violet Magenta"></button>
+                <button type="button" class="swatch" data-gradient="linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)" style="background: linear-gradient(135deg, #06b6d4, #3b82f6);" title="Ocean Cyan"></button>
+                <button type="button" class="swatch" data-gradient="linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)" style="background: linear-gradient(135deg, #f59e0b, #ef4444);" title="Sunset Amber"></button>
+                <button type="button" class="swatch" data-gradient="linear-gradient(135deg, #10b981 0%, #06b6d4 100%)" style="background: linear-gradient(135deg, #10b981, #06b6d4);" title="Emerald Wave"></button>
+                <button type="button" class="swatch" data-gradient="linear-gradient(135deg, #d946ef 0%, #8b5cf6 100%)" style="background: linear-gradient(135deg, #d946ef, #8b5cf6);" title="Neon Purple"></button>
+              </div>
+
+              <div class="upload-cover-wrap">
+                <label for="playlist-cover-upload" class="btn-file-upload">
+                  <i class="fa-solid fa-upload"></i>
+                  <span>Upload Image</span>
+                </label>
+                <input type="file" id="playlist-cover-upload" accept="image/*" style="display: none;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="modal-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-primary" id="modal-create-btn">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Playlist Confirmation Dialog -->
+  <div class="modal-overlay" id="delete-playlist-dialog" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title">
+    <div class="modal-card modal-card-confirm">
+      <div class="confirm-icon-wrap">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="confirm-title" id="delete-dialog-title">Delete Playlist?</h3>
+      <p class="confirm-desc">Are you sure you want to delete <strong id="delete-dialog-target-name">this playlist</strong>? This cannot be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="delete-cancel-btn">Cancel</button>
+        <button type="button" class="btn-danger" id="delete-confirm-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Profile Settings -->
+  <div class="modal-overlay" id="profile-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-profile-title">Profile Settings</h3>
+        <button type="button" class="modal-close-btn" id="profile-modal-close-btn" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="profile-form" class="modal-form">
+        <div class="form-group">
+          <label for="profile-name-input" class="form-label">Your Name (for Home Greeting)</label>
+          <input type="text" id="profile-name-input" class="form-input" placeholder="e.g. Priya" maxlength="30" autocomplete="off">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="profile-modal-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-primary" id="profile-modal-save-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Context Menu for Songs (Right Click or "..." Click) -->
+  <div class="context-menu" id="context-menu" role="menu" aria-label="Song options" style="display: none;">
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-play-now">
+      <i class="fa-solid fa-play"></i>
+      <span>Play now</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-add-queue">
+      <i class="fa-solid fa-list"></i>
+      <span>Add to queue</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-like-song">
+      <i class="fa-regular fa-heart" id="ctx-heart-icon"></i>
+      <span id="ctx-like-text">Save to Liked Songs</span>
+    </button>
+    <div class="ctx-divider"></div>
+    <div class="ctx-submenu-parent">
+      <button type="button" class="ctx-item" role="menuitem">
+        <i class="fa-solid fa-folder-plus"></i>
+        <span>Add to playlist</span>
+        <i class="fa-solid fa-chevron-right ctx-sub-arrow"></i>
+      </button>
+      <div class="ctx-submenu" id="ctx-playlist-submenu">
+        <!-- Populated with user playlists -->
+      </div>
+    </div>
+    <div class="ctx-divider" id="ctx-reorder-divider" style="display: none;"></div>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-move-up" style="display: none;">
+      <i class="fa-solid fa-arrow-up"></i>
+      <span>Move up in playlist</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-move-down" style="display: none;">
+      <i class="fa-solid fa-arrow-down"></i>
+      <span>Move down in playlist</span>
+    </button>
+    <div class="ctx-divider" id="ctx-remove-divider" style="display: none;"></div>
+    <div class="ctx-divider" id="ctx-nav-divider"></div>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-go-artist">
+      <i class="fa-solid fa-user"></i>
+      <span>Go to artist</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="ctx-go-album">
+      <i class="fa-solid fa-compact-disc"></i>
+      <span>Go to album</span>
+    </button>
+    <button type="button" class="ctx-item ctx-danger" role="menuitem" id="ctx-remove-from-playlist" style="display: none;">
+      <i class="fa-solid fa-trash-can"></i>
+      <span>Remove from this playlist</span>
+    </button>
+  </div>
+
+  <!-- Custom Context Menu for Library Items (Right Click or "..." Click on Cards/Rows) -->
+  <div class="context-menu" id="library-item-menu" role="menu" aria-label="Library item options" style="display: none;">
+    <button type="button" class="ctx-item" role="menuitem" id="lib-ctx-play">
+      <i class="fa-solid fa-play"></i>
+      <span>Play</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="lib-ctx-queue">
+      <i class="fa-solid fa-list"></i>
+      <span>Add to queue</span>
+    </button>
+    <button type="button" class="ctx-item" role="menuitem" id="lib-ctx-pin">
+      <i class="fa-solid fa-thumbtack"></i>
+      <span id="lib-ctx-pin-text">Pin to Your Library</span>
+    </button>
+    <div class="ctx-divider" id="lib-ctx-custom-divider"></div>
+    <button type="button" class="ctx-item" role="menuitem" id="lib-ctx-edit">
+      <i class="fa-solid fa-pen"></i>
+      <span>Edit details</span>
+    </button>
+    <button type="button" class="ctx-item ctx-danger" role="menuitem" id="lib-ctx-delete">
+      <i class="fa-solid fa-trash-can"></i>
+      <span>Delete playlist</span>
+    </button>
+  </div>
+
+  <!-- Fullscreen Now Playing Overlay Player (Fullscreen API + Overlay Fallback) -->
+  <div class="fullscreen-overlay" id="fullscreen-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Fullscreen Now Playing Player">
+    <div class="fs-bg-blur" id="fs-bg-blur" aria-hidden="true"></div>
+    <div class="fs-overlay-gradient" aria-hidden="true"></div>
+
+    <div class="fs-container">
+      <!-- Fullscreen Header -->
+      <header class="fs-header">
+        <div class="fs-header-meta">
+          <span class="fs-playlist-label">PLAYING FROM</span>
+          <span class="fs-playlist-name" id="fs-playlist-name">Today's Top Hits</span>
+        </div>
+        <div class="fs-header-actions">
+          <button type="button" class="fs-mode-btn" id="fs-mode-btn" aria-label="Switch between Cover and Lyrics view" title="Switch to Lyrics (Y)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9 10h6"/><path d="M9 14h4"/>
+            </svg>
+            <span id="fs-mode-text">Lyrics</span>
+          </button>
+          <button type="button" class="fs-close-btn" id="fs-close-btn" aria-label="Exit fullscreen mode" title="Exit Fullscreen (Esc)">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Fullscreen Main Stage -->
+      <main class="fs-main">
+        <!-- 1. Large Cover Art Mode -->
+        <div class="fs-cover-mode" id="fs-cover-mode">
+          <div class="fs-cover-art-wrap" id="fs-cover-art-wrap">
+            <img src="" alt="" class="fs-cover-art" id="fs-cover-art">
+          </div>
+          <div class="fs-track-info">
+            <div class="fs-text">
+              <h1 class="fs-song-title" id="fs-song-title">Song Title</h1>
+              <p class="fs-song-artist" id="fs-song-artist">Artist Name</p>
+            </div>
+            <button type="button" class="fs-heart-btn" id="fs-heart-btn" aria-label="Save to Liked Songs" title="Save to Liked Songs (L)" aria-pressed="false">
+              <svg class="heart-svg heart-outline" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <svg class="heart-svg heart-filled" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" stroke="none" style="display: none;">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Synced Lyrics Mode -->
+        <div class="fs-lyrics-mode" id="fs-lyrics-mode" style="display: none;">
+          <div class="fs-lyrics-lines" id="fs-lyrics-lines">
+            <!-- Fullscreen synced lyric lines dynamically inserted -->
+          </div>
+        </div>
+      </main>
+
+      <!-- Fullscreen Bottom Playback Controls -->
+      <footer class="fs-footer">
+        <!-- Progress Bar -->
+        <div class="fs-timeline">
+          <span class="time-stamp" id="fs-current-time">0:00</span>
+          <div class="progress-bar-wrap" id="fs-progress-wrap" role="slider" aria-label="Seek progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="progress-track" id="fs-progress-track">
+              <div class="progress-buffered" id="fs-progress-buffered"></div>
+              <div class="progress-fill" id="fs-progress-fill"></div>
+              <div class="progress-thumb" id="fs-progress-thumb"></div>
+            </div>
+            <div class="progress-tooltip" id="fs-progress-tooltip">0:00</div>
+          </div>
+          <span class="time-stamp" id="fs-total-duration">0:00</span>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="fs-controls-row">
+          <div class="fs-side-left"></div>
+
+          <div class="fs-center-controls">
+            <!-- Shuffle -->
+            <button type="button" class="ctrl-icon-btn fs-ctrl-btn" id="fs-shuffle-btn" aria-label="Enable shuffle" title="Shuffle (S)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>
+              </svg>
+              <span class="active-dot"></span>
+            </button>
+
+            <!-- Previous -->
+            <button type="button" class="ctrl-icon-btn fs-ctrl-btn" id="fs-prev-btn" aria-label="Previous track" title="Previous (P)">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm12.354.146a.5.5 0 0 1 .646.474v12.76a.5.5 0 0 1-.79.407L8.71 12.407a.5.5 0 0 1 0-.814l9.5-6.38a.5.5 0 0 1 .144-.067z"/>
+              </svg>
+            </button>
+
+            <!-- Play / Pause (Large 60px) -->
+            <button type="button" class="fs-play-pause-btn" id="fs-play-pause-btn" aria-label="Play" title="Play (Space)">
+              <svg class="fs-play-icon" id="fs-play-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              <svg class="fs-pause-icon" id="fs-pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display: none;">
+                <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+              </svg>
+              <svg class="fs-spinner-icon" id="fs-spinner-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" style="display: none;">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-dasharray="28" stroke-dashoffset="10" stroke-linecap="round"/>
+              </svg>
+            </button>
+
+            <!-- Next -->
+            <button type="button" class="ctrl-icon-btn fs-ctrl-btn" id="fs-next-btn" aria-label="Next track" title="Next (N)">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5.646 5.146a.5.5 0 0 0-.646.474v12.76a.5.5 0 0 0 .79.407L15.29 12.407a.5.5 0 0 0 0-.814L5.79 5.213a.5.5 0 0 0-.144-.067z"/>
+              </svg>
+            </button>
+
+            <!-- Repeat -->
+            <button type="button" class="ctrl-icon-btn fs-ctrl-btn" id="fs-repeat-btn" aria-label="Enable repeat" title="Repeat (R)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+              <span class="bar-repeat-badge" id="fs-repeat-badge" aria-hidden="true">1</span>
+            </button>
+          </div>
+
+          <div class="fs-side-right">
+            <div class="fs-volume-wrap">
+              <button type="button" class="ctrl-icon-btn" id="fs-mute-btn" aria-label="Mute" title="Mute (M)">
+                <svg class="vol-svg vol-high" id="fs-vol-svg-high" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <svg class="vol-svg vol-mute" id="fs-vol-svg-mute" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+                  <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+              </button>
+              <div class="volume-slider-wrap" id="fs-volume-slider-wrap" role="slider" aria-label="Volume level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0">
+                <div class="volume-track">
+                  <div class="volume-fill" id="fs-volume-fill" style="width: 80%;"></div>
+                  <div class="volume-thumb" id="fs-volume-thumb" style="left: 80%;"></div>
+                </div>
+                <input type="range" class="volume-slider" id="fs-volume-slider" min="0" max="100" value="80" aria-label="Volume level">
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  
+  <!-- Connect Devices Popover -->
+  <div class="devices-popover" id="devices-popover" hidden role="dialog" aria-label="Connect to a device">
+    <div class="devices-header">
+      <h4 style="margin:0 0 4px;font-size:15px;color:#fff;"><i class="fa-solid fa-laptop-file"></i> Connect to a device</h4>
+      <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.7);">Transfer playback between open AuraWave browser tabs</p>
+    </div>
+    <div class="devices-list" id="devices-list" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Accessible Modal Container for AuraModal -->
+  <div class="modal-overlay" id="aura-modal-overlay" hidden style="display: none;" role="dialog" aria-modal="true">
+    <div class="modal-card" id="aura-modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="aura-modal-title">Dialog</h3>
+        <button type="button" class="modal-close-btn" id="aura-modal-close-btn" aria-label="Close dialog">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="aura-modal-body"></div>
+      <div class="modal-footer" id="aura-modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Real HTML5 Audio Element -->
+  <audio id="audio-player" preload="metadata"></audio>
+
+  <!-- Core JavaScript -->
+  <!-- Dedicated Modular Song Dataset -->
+  <script src="songs.js?v=20261210_v1"></script>
+  <!-- Authentication & User Profiles -->
+  <script src="js/auth.js?v=20261123_v11"></script>
+  <!-- English i18n Dictionary -->
+  <script src="js/i18n.js?v=20261205_v2"></script>
+  <!-- Recommendation Engine -->
+  <script src="js/recommend.js?v=20261123_v11"></script>
+  <!-- Connect-Lite Device Sync -->
+  <script src="js/devices.js?v=20261123_v11"></script>
+  <!-- Core Playback Controller (Sole Audio Manager) -->
+  <script src="js/playback.js?v=20261210_v4"></script>
+  <!-- AuraWave Spotify-Style REST API Layer -->
+  <script src="js/api.js?v=20261208_v6"></script>
+  <!-- Reusable UI Primitives -->
+  <script src="js/ui/modal.js?v=20261123_v11"></script>
+  <script src="js/ui/cards.js?v=20261123_v11"></script>
+  <script src="js/ui/nowPlayingMarker.js?v=20261204_v2"></script>
+  <script src="js/ui/trackTable.js?v=20261210_v3"></script>
+  <!-- Modular Spotify-Style Views -->
+  <script src="js/views/auth.js?v=20261123_v11"></script>
+  <script src="js/views/home.js?v=20261206_v1"></script>
+  <script src="js/views/search.js?v=20261204_v1"></script>
+  <script src="js/views/category.js?v=20261206_v2"></script>
+  <script src="js/views/library.js?v=20261204_v2"></script>
+  <script src="js/views/liked.js?v=20261210_v3"></script>
+  <script src="js/views/playlist.js?v=20261210_v3"></script>
+  <script src="js/views/album.js?v=20261210_v3"></script>
+  <script src="js/views/artist.js?v=20261204_v2"></script>
+  <script src="js/views/queue.js?v=20261210_v3"></script>
+  <script src="js/views/recent.js?v=20261204_v1"></script>
+  <script src="js/views/lyrics.js?v=20261123_v11"></script>
+  <script src="js/views/profile.js?v=20261123_v12"></script>
+  <script src="js/views/settings.js?v=20261205_v1"></script>
+  <!-- Universal Hash Router -->
+  <script src="js/router.js?v=20261210_v1"></script>
+  <!-- Core Application Logic -->
+  <script src="script.js?v=20261210_v4"></script>
+</body>
+</html>
