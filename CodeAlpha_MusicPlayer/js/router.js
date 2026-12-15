@@ -168,6 +168,18 @@ const AuraRouter = (() => {
       tab.classList.toggle('active', Boolean(isMatch));
     });
 
+    document.querySelectorAll('#mobile-nav-drawer .drawer-item[data-drawer-view]').forEach(el => {
+      const dv = el.getAttribute('data-drawer-view');
+      const isMatch = dv && routeName === dv;
+      el.classList.toggle('active', Boolean(isMatch));
+      if (isMatch) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
+
+    if (typeof window.closeMobileNavDrawer === 'function') {
+      window.closeMobileNavDrawer({ restoreFocus: false });
+    }
+
     // 3. Top bar search sync
     const topSearchInput = document.getElementById('top-search-input') || document.getElementById('search-input') || document.querySelector('.top-bar-search-input');
     if (topSearchInput) {
@@ -267,7 +279,7 @@ const AuraRouter = (() => {
     if (!matched) {
       containerEl.innerHTML = '';
       containerEl.appendChild(render404(cleanHash));
-      document.title = 'Page Not Found - AuraWave';
+      document.title = 'Page Not Found - Aurawave';
       if (mainEl) mainEl.scrollTop = 0;
       updateNavActiveStates('404', cleanHash);
       return;
@@ -288,7 +300,7 @@ const AuraRouter = (() => {
     updateNavActiveStates(matched.name, cleanHash);
 
     // Set page title
-    document.title = `${matched.title} - AuraWave`;
+    document.title = matched.name === 'home' ? 'Aurawave' : `${matched.title} - Aurawave`;
 
     // Ensure legacy static .view-panel containers stay hidden when router mounts a view
     document.querySelectorAll('#main-content > .view-panel, .view-panel').forEach((panel) => {

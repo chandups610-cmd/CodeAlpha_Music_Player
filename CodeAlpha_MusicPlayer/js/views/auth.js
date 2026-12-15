@@ -36,24 +36,16 @@ const AuthView = {
     const brand = document.createElement('a');
     brand.className = 'auth-brand';
     brand.href = isSignup ? '#signup' : '#login';
-    brand.setAttribute('aria-label', 'AuraWave');
-    brand.innerHTML = `
-      <svg class="logo-svg" viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
-        <circle cx="16" cy="16" r="14" stroke="url(#auth-logo-grad)" stroke-width="2.5" />
-        <path d="M10 16C10 12.6863 12.6863 10 16 10C19.3137 10 22 12.6863 22 16" stroke="url(#auth-logo-grad)" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M12.5 19C12.5 17.067 14.067 15.5 16 15.5C17.933 15.5 19.5 17.067 19.5 19" stroke="url(#auth-logo-grad)" stroke-width="2.5" stroke-linecap="round"/>
-        <circle cx="16" cy="21.5" r="1.5" fill="url(#auth-logo-grad)"/>
-        <defs>
-          <linearGradient id="auth-logo-grad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#8b5cf6"/>
-            <stop offset="0.5" stop-color="#ec4899"/>
-            <stop offset="1" stop-color="#06b6d4"/>
-          </linearGradient>
-        </defs>
-      </svg>
-    `;
+    brand.setAttribute('aria-label', 'Aurawave');
+    brand.style.gap = '10px';
+    brand.innerHTML = `<img src="assets/logo-mark.svg" alt="Aurawave logo" style="height:36px;width:36px;display:block;flex-shrink:0;">`;
     const brandName = document.createElement('span');
-    brandName.textContent = 'AuraWave';
+    brandName.style.fontFamily = 'Georgia, "Times New Roman", serif';
+    brandName.style.fontSize = '24px';
+    brandName.style.fontWeight = '500';
+    brandName.style.letterSpacing = '1px';
+    brandName.style.lineHeight = '1';
+    brandName.innerHTML = '<span style="color:#F4EFEA;">Aura</span><span style="color:#E5A93C;">wave</span>';
     brand.appendChild(brandName);
     card.appendChild(brand);
 

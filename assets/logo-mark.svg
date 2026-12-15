@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210" role="img" aria-label="Aurawave logo">
+  <circle cx="105" cy="105" r="86" fill="none" stroke="#E5A93C" stroke-width="7"/>
+  <circle cx="105" cy="105" r="66" fill="none" stroke="#8C5E2A" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
+  <g stroke="#E5A93C" stroke-width="9" stroke-linecap="round">
+    <line x1="63" y1="93" x2="63" y2="117"/>
+    <line x1="84" y1="73" x2="84" y2="137"/>
+    <line x1="105" y1="53" x2="105" y2="157"/>
+    <line x1="126" y1="78" x2="126" y2="132"/>
+    <line x1="147" y1="94" x2="147" y2="116"/>
+  </g>
+</svg>

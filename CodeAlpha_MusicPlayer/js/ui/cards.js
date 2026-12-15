@@ -18,11 +18,12 @@ const AuraCards = (() => {
     const isArtist = item.type === 'artist' || Boolean(item.monthlyListeners);
     const isAlbum = item.type === 'album' || Boolean(item.total_tracks);
     const isPlaylist = item.type === 'playlist' || item.type === 'mix' || Boolean(item.songIds);
+    const isSongCard = !isArtist && !isAlbum && !isPlaylist && Boolean(item.src || (!item.trackIds && item.artist && item.id));
 
     const title = item.name || item.title || 'Untitled';
     const sub = isArtist
       ? 'Artist'
-      : (isAlbum ? (item.artist || 'Album') : (item.description || (item.owner ? `By ${item.owner}` : 'Playlist')));
+      : (isAlbum ? (item.artist || 'Album') : (isSongCard ? item.artist : (item.description || (item.owner ? `By ${item.owner}` : 'Playlist'))));
     const cover = item.cover || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80';
 
     const card = document.createElement('div');
@@ -34,6 +35,11 @@ const AuraCards = (() => {
     card.innerHTML = `
       <div class="card-thumb-wrap ${isArtist ? 'circle' : ''}">
         <img src="${escapeHtml(cover)}" alt="" class="card-thumb" loading="lazy">
+        ${isSongCard ? `
+          <button type="button" class="card-add-playlist-btn" aria-label="Add ${escapeHtml(title)} to playlist" title="Add to playlist">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        ` : ''}
         <button type="button" class="card-play-btn" aria-label="Play ${escapeHtml(title)}" title="Play">
           <i class="fa-solid fa-play"></i>
         </button>
@@ -41,6 +47,16 @@ const AuraCards = (() => {
       <span class="card-title">${escapeHtml(title)}</span>
       <span class="card-sub">${escapeHtml(sub)}</span>
     `;
+
+    const addBtn = card.querySelector('.card-add-playlist-btn');
+    if (addBtn) {
+      addBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (window.openAddToPlaylistModal) {
+          window.openAddToPlaylistModal(item.id);
+        }
+      };
+    }
 
     // Play button handler
     const playBtn = card.querySelector('.card-play-btn');
@@ -51,6 +67,8 @@ const AuraCards = (() => {
           AuraAPI.put('/me/player/play', { context_uri: `aura:artist:${item.id}` });
         } else if (isAlbum) {
           AuraAPI.put('/me/player/play', { context_uri: `aura:album:${item.id}` });
+        } else if (isSongCard) {
+          AuraAPI.put('/me/player/play', { uris: [`aura:track:${item.id}`] });
         } else {
           AuraAPI.put('/me/player/play', { context_uri: `aura:playlist:${item.id}` });
         }

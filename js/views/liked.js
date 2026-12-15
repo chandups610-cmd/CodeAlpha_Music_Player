@@ -29,7 +29,7 @@ const LikedView = (() => {
       const trackIds = tracks.map(t => t.id);
 
       container.innerHTML = `
-        <div class="liked-header hero-header" style="background: linear-gradient(180deg, #4b2382 0%, #1a103c 100%);">
+        <div class="liked-header hero-header" style="background: linear-gradient(180deg, #8C5E2A 0%, #121110 100%);">
           <div class="hero-cover liked-cover-box">
             <i class="fa-solid fa-heart"></i>
           </div>

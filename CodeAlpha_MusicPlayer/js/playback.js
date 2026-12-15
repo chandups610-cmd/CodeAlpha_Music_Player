@@ -364,29 +364,45 @@ const Playback = (() => {
     if (rpTitle) rpTitle.textContent = song.title || '';
     if (rpArtist) rpArtist.textContent = song.artist || '';
 
-    // Check liked status via AuraAPI or store
+    // Check liked status via AuraAPI, state, or store
     let isLiked = false;
     try {
-      const auth = window.AuraAuth;
-      const key = auth && auth.userKey ? auth.userKey('likedSongs') : 'likedSongs';
-      const raw = localStorage.getItem(key) || localStorage.getItem('likedSongs');
-      if (raw) {
-        const arr = JSON.parse(raw);
-        isLiked = arr.map(Number).includes(Number(song.id));
+      if (typeof window !== 'undefined' && window.AuraAPI && typeof window.AuraAPI.getLikedIds === 'function') {
+        isLiked = window.AuraAPI.getLikedIds().map(Number).includes(Number(song.id));
+      } else if (typeof state !== 'undefined' && state && state.likedSongs) {
+        isLiked = state.likedSongs.has(Number(song.id));
+      } else {
+        const auth = window.AuraAuth;
+        const key = auth && auth.userKey ? auth.userKey('likedSongs') : 'likedSongs';
+        const raw = localStorage.getItem(key) || localStorage.getItem('likedSongs');
+        if (raw) {
+          const arr = JSON.parse(raw);
+          isLiked = arr.map(Number).includes(Number(song.id));
+        }
       }
     } catch (e) {}
 
-    if (barHeart) {
-      barHeart.classList.toggle('liked', isLiked);
-      barHeart.setAttribute('aria-pressed', String(isLiked));
-    }
-    if (fsHeart) {
-      fsHeart.classList.toggle('liked', isLiked);
-      fsHeart.setAttribute('aria-pressed', String(isLiked));
-    }
-    if (rpHeart) {
-      rpHeart.classList.toggle('liked', isLiked);
-      rpHeart.setAttribute('aria-pressed', String(isLiked));
+    const applyHeartBtnState = (btn, iconEl) => {
+      if (!btn) return;
+      btn.classList.toggle('active', isLiked);
+      btn.classList.toggle('liked', isLiked);
+      btn.setAttribute('aria-pressed', String(isLiked));
+      btn.title = isLiked ? 'Remove from Liked Songs (L)' : 'Save to Liked Songs (L)';
+      const outline = btn.querySelector('.heart-outline');
+      const filled = btn.querySelector('.heart-filled');
+      if (outline && filled) {
+        outline.style.display = isLiked ? 'none' : 'block';
+        filled.style.display = isLiked ? 'block' : 'none';
+      } else if (iconEl) {
+        iconEl.className = isLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+      }
+    };
+
+    applyHeartBtnState(barHeart);
+    applyHeartBtnState(fsHeart);
+    applyHeartBtnState(rpHeart, document.getElementById('rp-heart-icon'));
+    if (typeof window !== 'undefined' && typeof window.updateHeartButtons === 'function') {
+      window.updateHeartButtons(song.id);
     }
 
     // Dynamic background gradient sampling if album art has dominant color
@@ -558,7 +574,13 @@ const Playback = (() => {
       if (miniFill) miniFill.style.width = '100%';
     }
     emit('ended', currentSong);
-    if (repeatMode === 2) {
+    if (typeof SleepTimer !== 'undefined' && SleepTimer.isEndOfTrackActive && SleepTimer.isEndOfTrackActive()) {
+      return;
+    }
+    const activeRepeat = (typeof state !== 'undefined' && typeof state.repeatMode === 'number')
+      ? state.repeatMode
+      : repeatMode;
+    if (activeRepeat === 2) {
       // Repeat One
       audio.currentTime = 0;
       audio.play().catch(e => console.warn('Replay failed:', e));
@@ -602,7 +624,7 @@ const Playback = (() => {
         : (active ? (getDurationSeconds(active) || 0) : 0);
       return {
         isPlaying: !audio.paused && isPlaying,
-        currentSong,
+        currentSong: getActiveSong(),
         currentTime: this.isSeekPending() ? seekPendingTarget : (audio.currentTime || 0),
         duration: dur,
         volume: typeof audio.volume === 'number' ? audio.volume : volume,
@@ -742,7 +764,11 @@ const Playback = (() => {
         }
       }
 
-      // 2. Play from queue list
+      // 2. Play from queue list (adopt active script queue if playbackQueue wasn't initialized)
+      if (!playbackQueue.length && typeof state !== 'undefined' && Array.isArray(state.queue) && state.queue.length) {
+        playbackQueue = state.queue.slice();
+        queueIndex = Math.max(0, Math.min(Number(state.queueIndex) || 0, playbackQueue.length - 1));
+      }
       if (!playbackQueue.length) {
         // Fall back to catalog tracks
         const cat = (typeof songs !== 'undefined' ? songs : (window.songs || [])).filter(isPlayable);

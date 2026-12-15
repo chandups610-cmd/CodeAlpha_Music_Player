@@ -72,10 +72,16 @@ const AuraTrackTable = (() => {
     // Get current user liked songs
     let likedSet = new Set();
     try {
-      const auth = window.AuraAuth;
-      const key = auth && auth.userKey ? auth.userKey('likedSongs') : 'likedSongs';
-      const raw = localStorage.getItem(key) || localStorage.getItem('likedSongs');
-      if (raw) likedSet = new Set(JSON.parse(raw).map(Number));
+      if (typeof window !== 'undefined' && window.AuraAPI && typeof window.AuraAPI.getLikedIds === 'function') {
+        likedSet = new Set(window.AuraAPI.getLikedIds().map(Number));
+      } else if (typeof window !== 'undefined' && window.state && window.state.likedSongs) {
+        likedSet = new Set(Array.from(window.state.likedSongs).map(Number));
+      } else {
+        const auth = window.AuraAuth;
+        const key = auth && auth.userKey ? auth.userKey('likedSongs') : 'likedSongs';
+        const raw = localStorage.getItem(key) || localStorage.getItem('likedSongs');
+        if (raw) likedSet = new Set(JSON.parse(raw).map(Number));
+      }
     } catch (e) {}
 
     let draggedIdx = null;
@@ -278,7 +284,7 @@ const AuraTrackTable = (() => {
     document.querySelectorAll('.track-context-popup').forEach(p => p.remove());
 
     const menu = document.createElement('div');
-    menu.className = 'track-context-popup';
+    menu.className = 'context-menu track-context-popup';
     menu.setAttribute('role', 'menu');
 
     let html = `
@@ -308,26 +314,45 @@ const AuraTrackTable = (() => {
     menu.innerHTML = html;
     document.body.appendChild(menu);
 
-    // Position menu near button
-    const rect = event.target.getBoundingClientRect();
-    menu.style.top = `${Math.min(window.innerHeight - 240, rect.bottom + window.scrollY)}px`;
-    menu.style.left = `${Math.max(10, rect.left - 160 + window.scrollX)}px`;
+    // Position menu near button (fixed viewport coordinates)
+    const triggerEl = event.currentTarget || event.target;
+    const rect = triggerEl.getBoundingClientRect();
+    menu.style.top = `${Math.max(10, Math.min(window.innerHeight - 260, rect.bottom + 4))}px`;
+    menu.style.left = `${Math.max(10, Math.min(window.innerWidth - 210, rect.right - 190))}px`;
 
     // Handlers
-    menu.querySelector('[data-action="add-queue"]').onclick = () => {
-      if (window.AuraAPI) {
-        AuraAPI.post(`/me/player/queue?uri=aura:track:${track.id}`);
-        if (window.showToast) window.showToast(`Added "${track.title}" to queue`);
-      }
+    const isTrackUnavailable = Boolean(track.unavailable) || (typeof window !== 'undefined' && window.unavailableIds && window.unavailableIds.has(Number(track.id)));
+
+    menu.querySelector('[data-action="add-queue"]').onclick = async () => {
       menu.remove();
+      if (isTrackUnavailable) {
+        if (window.showToast) window.showToast('This track is unavailable', { type: 'error' });
+        return;
+      }
+      if (window.AuraAPI) {
+        try {
+          await AuraAPI.post(`/me/player/queue?uri=aura:track:${track.id}`);
+          if (window.showToast) window.showToast(`Added "${track.title}" to queue`);
+        } catch (err) {
+          if (window.showToast) window.showToast(err?.message || 'Failed to add to queue', { type: 'error' });
+        }
+      }
     };
 
-    menu.querySelector('[data-action="play-next"]').onclick = () => {
-      if (window.AuraAPI) {
-        AuraAPI.post(`/me/player/queue?uri=aura:track:${track.id}&position=next`);
-        if (window.showToast) window.showToast(`Will play "${track.title}" next`);
-      }
+    menu.querySelector('[data-action="play-next"]').onclick = async () => {
       menu.remove();
+      if (isTrackUnavailable) {
+        if (window.showToast) window.showToast('This track is unavailable', { type: 'error' });
+        return;
+      }
+      if (window.AuraAPI) {
+        try {
+          await AuraAPI.post(`/me/player/queue?uri=aura:track:${track.id}&position=next`);
+          if (window.showToast) window.showToast(`Will play "${track.title}" next`);
+        } catch (err) {
+          if (window.showToast) window.showToast(err?.message || 'Failed to schedule next track', { type: 'error' });
+        }
+      }
     };
 
     menu.querySelector('[data-action="add-playlist"]').onclick = () => {
@@ -341,12 +366,20 @@ const AuraTrackTable = (() => {
 
     menu.querySelector('[data-action="go-artist"]').onclick = () => {
       menu.remove();
-      window.location.hash = `#artist/${encodeURIComponent(track.artist || '')}`;
+      if (track.artist) {
+        window.location.hash = `#artist/${encodeURIComponent(track.artist)}`;
+      } else if (window.showToast) {
+        window.showToast('Artist information unavailable', { type: 'info' });
+      }
     };
 
     menu.querySelector('[data-action="go-album"]').onclick = () => {
       menu.remove();
-      window.location.hash = `#album/${encodeURIComponent(track.album || '')}`;
+      if (track.album) {
+        window.location.hash = `#album/${encodeURIComponent(track.album)}`;
+      } else if (window.showToast) {
+        window.showToast('Album information unavailable', { type: 'info' });
+      }
     };
 
     if (showRemove && playlistId) {
@@ -354,7 +387,7 @@ const AuraTrackTable = (() => {
         menu.remove();
         if (window.AuraAPI) {
           try {
-            await AuraAPI.delete(`/playlists/${playlistId}/tracks`, { songIds: [track.id] });
+            await AuraAPI.delete(`/playlists/${playlistId}/tracks`, { ids: [String(track.id)] });
             if (window.showToast) window.showToast('Removed from playlist');
           } catch (err) {
             if (window.showToast) window.showToast(err.message, { type: 'error' });
@@ -393,14 +426,26 @@ const AuraTrackTable = (() => {
   const openAddToPlaylistModalFallback = async (songId) => {
     if (!window.AuraAPI || !window.AuraModal) return;
     try {
-      const res = await AuraAPI.get('/me/playlists');
+      const res = await AuraAPI.get('/me/playlists?limit=100');
       const userPlaylists = (res.items || []).filter(p => !p.builtin);
 
       if (!userPlaylists.length) {
         AuraModal.show({
           title: 'Add to Playlist',
-          content: '<p>You have no custom playlists yet. Create one in Your Library!</p>',
-          buttons: [{ text: 'Close', primary: true }]
+          content: '<p class="modal-confirm-msg">You have no created playlists yet. Create one first to add songs.</p>',
+          buttons: [
+            { text: 'Close', primary: false },
+            {
+              text: 'Create Playlist',
+              primary: true,
+              onClick: () => {
+                setTimeout(() => {
+                  if (typeof window.openCreatePlaylistModal === 'function') window.openCreatePlaylistModal();
+                }, 0);
+                return true;
+              }
+            }
+          ]
         });
         return;
       }
@@ -408,17 +453,23 @@ const AuraTrackTable = (() => {
       const listDiv = document.createElement('div');
       listDiv.className = 'add-playlist-modal-list';
       userPlaylists.forEach(pl => {
+        const plName = pl.name || pl.title;
+        const alreadyIn = Array.isArray(pl.songIds) && pl.songIds.map(String).includes(String(songId));
+        const count = pl.tracks?.total ?? pl.songIds?.length ?? 0;
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'modal-playlist-option';
-        item.innerHTML = `<i class="fa-solid fa-list"></i> <span>${escapeHtml(pl.name || pl.title)}</span>`;
+        item.className = `modal-playlist-option${alreadyIn ? ' already-in' : ''}`;
+        item.innerHTML = `
+          <span class="modal-pl-left"><i class="fa-solid fa-list"></i> <span>${escapeHtml(plName)}</span></span>
+          <span class="modal-pl-meta">${alreadyIn ? '<i class="fa-solid fa-check"></i> Added' : `${count} ${count === 1 ? 'song' : 'songs'}`}</span>
+        `;
         item.onclick = async () => {
           try {
-            const addRes = await AuraAPI.post(`/playlists/${pl.id}/tracks`, { songIds: [songId] });
+            const addRes = await AuraAPI.post(`/playlists/${pl.id}/tracks`, { ids: [String(songId)] });
             if (addRes && addRes.skipped && addRes.skipped.length) {
-              if (window.showToast) window.showToast('Track already exists in playlist', { type: 'info' });
+              if (window.showToast) window.showToast(`Already in "${plName}"`, { type: 'info' });
             } else {
-              if (window.showToast) window.showToast(`Added to "${pl.name || pl.title}"`);
+              if (window.showToast) window.showToast(`Added to "${plName}"`);
             }
             AuraModal.close();
           } catch (err) {
@@ -435,6 +486,10 @@ const AuraTrackTable = (() => {
       });
     } catch (e) {}
   };
+
+  if (typeof window !== 'undefined') {
+    window.openAddToPlaylistModal = openAddToPlaylistModalFallback;
+  }
 
   return {
     renderTrackTable

@@ -290,6 +290,16 @@ const LibraryView = (() => {
       form.className = 'library-modal-form';
       form.noValidate = true;
 
+      const existingNames = new Set(sectionState.playlists.items.map(p => String(p.name || p.title || '').trim().toLowerCase()));
+      const getNextDefaultName = () => {
+        if (window.AuraAPI && typeof window.AuraAPI.nextDefaultPlaylistName === 'function') {
+          return window.AuraAPI.nextDefaultPlaylistName();
+        }
+        let n = 1;
+        while (existingNames.has(`my playlist #${n}`)) n += 1;
+        return `My Playlist #${n}`;
+      };
+
       const nameField = createEl('div', 'modal-form-field');
       const nameLabel = createEl('label', 'modal-label', 'Playlist Name');
       nameLabel.setAttribute('for', 'lib-modal-pl-name');
@@ -299,8 +309,7 @@ const LibraryView = (() => {
       nameInput.className = 'modal-input';
       nameInput.maxLength = 40;
       nameInput.placeholder = 'Enter playlist name (max 40 chars)';
-      nameInput.value = `My Playlist #${sectionState.playlists.items.filter(p => !p.builtin).length + 1}`;
-      nameInput.required = true;
+      nameInput.value = getNextDefaultName();
       nameField.append(nameLabel, nameInput);
 
       const descField = createEl('div', 'modal-form-field');
@@ -321,13 +330,10 @@ const LibraryView = (() => {
       form.append(nameField, descField, errMsg);
 
       const handleSubmit = async () => {
-        const name = nameInput.value.trim();
+        let name = nameInput.value.trim();
         const description = descInput.value.trim();
         if (!name) {
-          errMsg.textContent = 'Playlist name is required.';
-          errMsg.hidden = false;
-          nameInput.focus();
-          return false;
+          name = getNextDefaultName();
         }
         if (name.length > 40) {
           errMsg.textContent = 'Playlist name must be 40 characters or fewer.';
@@ -490,11 +496,11 @@ const LibraryView = (() => {
     const openPlaylistMenu = (triggerBtn, pl) => {
       document.querySelectorAll('.library-context-popup').forEach(p => p.remove());
 
-      const menu = createEl('div', 'track-context-popup library-context-popup');
+      const menu = createEl('div', 'context-menu track-context-popup library-context-popup');
       menu.setAttribute('role', 'menu');
 
       const addItem = (labelText, iconClass, isDanger, handler) => {
-        const btn = createEl('button', `ctx-item${isDanger ? ' danger' : ''}`);
+        const btn = createEl('button', `ctx-item${isDanger ? ' ctx-danger danger' : ''}`);
         btn.type = 'button';
         btn.setAttribute('role', 'menuitem');
         btn.append(createIcon(iconClass), document.createTextNode(' ' + labelText));
@@ -513,8 +519,8 @@ const LibraryView = (() => {
 
       document.body.appendChild(menu);
       const rect = triggerBtn.getBoundingClientRect();
-      menu.style.top = `${Math.min(window.innerHeight - 170, rect.bottom + window.scrollY + 4)}px`;
-      menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 200, rect.right - 180 + window.scrollX))}px`;
+      menu.style.top = `${Math.max(10, Math.min(window.innerHeight - 170, rect.bottom + 4))}px`;
+      menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 205, rect.right - 190))}px`;
 
       const closeHandler = (e) => {
         if (!menu.contains(e.target) && e.target !== triggerBtn) {
@@ -675,8 +681,8 @@ const LibraryView = (() => {
       const items = [];
       const likedList = sectionState.liked.items;
 
-      // Liked Songs special item (pinned first in All, Playlists, and shown in Liked Songs)
-      if (activeFilter === 'all' || activeFilter === 'playlists' || activeFilter === 'liked') {
+      // Liked Songs special item (pinned first in All and Liked Songs)
+      if (activeFilter === 'all' || activeFilter === 'liked') {
         items.push({
           id: 'pl-liked',
           type: 'liked',
@@ -971,6 +977,17 @@ const LibraryView = (() => {
           titleRow.appendChild(titleEl);
 
           if (item.isOwnPlaylist) {
+            const delBtn = createEl('button', 'icon-btn library-delete-btn');
+            delBtn.type = 'button';
+            delBtn.setAttribute('aria-label', `Delete ${item.title}`);
+            delBtn.title = 'Delete playlist';
+            delBtn.appendChild(createIcon('fa-solid fa-trash'));
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openDeletePlaylistModal(item.raw);
+            });
+            titleRow.appendChild(delBtn);
+
             const moreBtn = createEl('button', 'icon-btn card-more-btn');
             moreBtn.type = 'button';
             moreBtn.setAttribute('aria-label', `Options for ${item.title}`);
@@ -1077,6 +1094,17 @@ const LibraryView = (() => {
           }
 
           if (item.isOwnPlaylist) {
+            const delBtn = createEl('button', 'icon-btn library-delete-btn');
+            delBtn.type = 'button';
+            delBtn.setAttribute('aria-label', `Delete ${item.title}`);
+            delBtn.title = 'Delete playlist';
+            delBtn.appendChild(createIcon('fa-solid fa-trash'));
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openDeletePlaylistModal(item.raw);
+            });
+            actions.appendChild(delBtn);
+
             const moreBtn = createEl('button', 'icon-btn list-row-more-btn');
             moreBtn.type = 'button';
             moreBtn.setAttribute('aria-label', `More options for ${item.title}`);
@@ -1225,7 +1253,7 @@ const LibraryView = (() => {
 
       if (key === 'playlists') {
         try {
-          const res = await AuraAPI.get('/me/playlists?limit=50');
+          const res = await AuraAPI.get('/me/playlists?limit=100');
           sectionState.playlists = { loading: false, error: null, items: res?.items || [] };
         } catch (err) {
           sectionState.playlists = { loading: false, error: err?.message || 'Failed to load playlists.', items: [] };

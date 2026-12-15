@@ -43,7 +43,7 @@ const ArtistView = (() => {
       const listenersFormatted = Number(artist.monthlyListeners || 1245000).toLocaleString();
 
       container.innerHTML = `
-        <div class="artist-hero hero-header" style="background: linear-gradient(180deg, rgba(20,20,30,0.4) 0%, rgba(18,18,18,0.95) 100%), url('${escapeHtml(artist.cover || 'assets/cover1.jpg')}') center/cover no-repeat;">
+        <div class="artist-hero hero-header" style="background: linear-gradient(180deg, rgba(24,22,20,0.4) 0%, rgba(18,17,16,0.95) 100%), url('${escapeHtml(artist.cover || 'assets/cover1.jpg')}') center/cover no-repeat;">
           <div class="artist-hero-inner">
             <div class="verified-badge">
               <i class="fa-solid fa-circle-check"></i> <span>Verified Artist</span>
@@ -90,7 +90,7 @@ const ArtistView = (() => {
 
           <div class="artist-section about-section" style="margin-top: 48px;">
             <h2 class="section-title">About</h2>
-            <div class="artist-about-card" style="background: linear-gradient(135deg, #282828 0%, #181818 100%);">
+            <div class="artist-about-card" style="background: linear-gradient(135deg, #1E1C1A 0%, #181614 100%);">
               <div class="about-thumb">
                 <img src="${escapeHtml(artist.cover || 'assets/cover1.jpg')}" alt="${escapeHtml(artist.name)}">
               </div>

@@ -30,7 +30,7 @@ const SettingsView = (() => {
                   document.documentElement.getAttribute('data-theme-preference') ||
                   document.documentElement.getAttribute('data-theme') ||
                   'dark';
-    const accentColor = (auth && auth.getSetting('accentColor')) || '#1db954';
+    const accentColor = (auth && auth.getSetting('accentColor')) || '#E5A93C';
     const reduceMotion = (auth && auth.getSetting('reduceMotion', false)) === true;
     const currentLocale = (window.AuraI18n && typeof window.AuraI18n.getLocale === 'function') ? window.AuraI18n.getLocale() : (window.AuraI18n?.current || 'en');
     const privateSession = (auth && auth.getSetting('privateSession', false)) === true;
@@ -239,7 +239,7 @@ const SettingsView = (() => {
       }
 
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', effectiveTheme === 'light' ? '#f4f4f8' : '#121212');
+      if (metaTheme) metaTheme.setAttribute('content', effectiveTheme === 'light' ? '#f4f4f8' : '#121110');
 
       const themeIcon = document.getElementById('theme-icon');
       if (themeIcon) {

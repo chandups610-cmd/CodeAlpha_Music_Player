@@ -66,7 +66,7 @@ const PlaylistView = (() => {
         : (pl.owner || 'AuraWave');
 
       container.innerHTML = `
-        <div class="playlist-hero hero-header" style="background: linear-gradient(180deg, rgba(30,50,90,0.8) 0%, rgba(18,18,18,0.9) 100%);">
+        <div class="playlist-hero hero-header" style="background: linear-gradient(180deg, rgba(40,37,31,0.85) 0%, rgba(18,17,16,0.95) 100%);">
           <div class="hero-cover ${tracks.length >= 4 && !pl.cover ? 'mosaic-cover' : ''}">
             ${coverMarkup}
           </div>
@@ -95,14 +95,19 @@ const PlaylistView = (() => {
               <i class="fa-solid fa-shuffle"></i>
             </button>
             ${isOwner ? `
-              <div class="playlist-menu-wrap">
-                <button class="icon-btn playlist-more-btn" aria-label="More options" title="More options">
-                  <i class="fa-solid fa-ellipsis"></i>
+              <div class="playlist-owner-actions">
+                <button type="button" class="btn btn-secondary btn-sm delete-playlist-btn" aria-label="Delete playlist" title="Delete playlist">
+                  <i class="fa-solid fa-trash"></i> Delete Playlist
                 </button>
-                <div class="dropdown-menu playlist-dropdown" style="display: none;">
-                  <button class="dropdown-item rename-action"><i class="fa-solid fa-pen"></i> Rename</button>
-                  <button class="dropdown-item edit-desc-action"><i class="fa-solid fa-align-left"></i> Edit Details</button>
-                  <button class="dropdown-item delete-action danger"><i class="fa-solid fa-trash"></i> Delete Playlist</button>
+                <div class="playlist-menu-wrap">
+                  <button class="icon-btn playlist-more-btn" aria-label="More options" title="More options">
+                    <i class="fa-solid fa-ellipsis"></i>
+                  </button>
+                  <div class="playlist-dropdown-menu playlist-dropdown" style="display: none;">
+                    <button type="button" class="ctx-item rename-action"><i class="fa-solid fa-pen"></i> Rename</button>
+                    <button type="button" class="ctx-item edit-desc-action"><i class="fa-solid fa-align-left"></i> Edit Details</button>
+                    <button type="button" class="ctx-item delete-action ctx-danger"><i class="fa-solid fa-trash"></i> Delete Playlist</button>
+                  </div>
                 </div>
               </div>
             ` : ''}
@@ -151,7 +156,7 @@ const PlaylistView = (() => {
             <div class="empty-state">
               <i class="fa-solid fa-music"></i>
               <h3>This playlist is empty</h3>
-              <p>Add songs below or browse search to curate this playlist.</p>
+              <p>Add songs from any song's menu or search below to add tracks.</p>
             </div>
           `;
           return;
@@ -196,16 +201,68 @@ const PlaylistView = (() => {
 
         const toggleMenu = (open) => {
           if (!menu) return;
-          menu.style.display = open ? 'block' : 'none';
+          menu.style.display = open ? 'flex' : 'none';
         };
 
         moreBtn?.addEventListener('click', (e) => {
           e.stopPropagation();
-          const isOpen = menu.style.display === 'block';
+          const isOpen = menu.style.display === 'flex';
           toggleMenu(!isOpen);
         });
 
+        const heroEl = container.querySelector('.playlist-hero');
+        heroEl?.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleMenu(true);
+        });
+
         document.addEventListener('click', () => toggleMenu(false));
+
+        const syncHeroMeta = (nextTracks) => {
+          const statsEl = container.querySelector('.hero-stats');
+          const nextIds = nextTracks.map(t => t.id);
+          const nextTotalSecs = window.Playback && typeof window.Playback.getTotalDurationSeconds === 'function'
+            ? window.Playback.getTotalDurationSeconds(nextTracks)
+            : nextTracks.reduce((acc, t) => acc + (Number(t.durationSeconds ?? t.duration) || 0), 0);
+          if (statsEl) {
+            statsEl.innerHTML = `
+              <span class="hero-owner"><strong><span class="hero-user-name">${escapeHtml(ownerName)}</span></strong></span>
+              <span class="bullet">•</span>
+              <span><strong>${nextTracks.length}</strong> ${nextTracks.length === 1 ? 'song' : 'songs'}</span>
+              ${nextTracks.length > 0 ? `<span class="bullet">•</span> <span data-collection-duration-ids="${nextIds.join(',')}">${formatTotalDuration(nextTotalSecs)}</span>` : ''}
+            `;
+          }
+          if (playBtn) {
+            playBtn.disabled = nextTracks.length === 0;
+            playBtn.setAttribute('data-context-ids', nextIds.join(','));
+          }
+          if (shuffleBtn) {
+            shuffleBtn.disabled = nextTracks.length === 0;
+          }
+        };
+
+        if (window.AuraAPI && typeof window.AuraAPI.on === 'function') {
+          AuraAPI.on('playlists', async (evt) => {
+            if (!document.body.contains(container)) return;
+            if (evt && evt.id && String(evt.id) !== String(pl.id)) return;
+            try {
+              const latest = await AuraAPI.get(`/playlists/${rawId}`);
+              if (!document.body.contains(container)) return;
+              pl.name = latest.name;
+              pl.title = latest.title;
+              pl.description = latest.description;
+              const txt = container.querySelector('.title-text');
+              if (txt) txt.textContent = latest.name || latest.title;
+              tracks.length = 0;
+              (latest.items || []).forEach(t => tracks.push(t));
+              trackIds.length = 0;
+              tracks.forEach(t => trackIds.push(t.id));
+              syncHeroMeta(tracks);
+              renderTable();
+            } catch (_) {}
+          });
+        }
 
         const triggerRename = () => {
           if (!window.AuraModal) return;
@@ -258,9 +315,7 @@ const PlaylistView = (() => {
           });
         });
 
-        container.querySelector('.delete-action')?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          toggleMenu(false);
+        const triggerDelete = () => {
           if (!window.AuraModal) return;
           window.AuraModal.confirm({
             title: 'Delete from Your Library?',
@@ -277,6 +332,18 @@ const PlaylistView = (() => {
               }
             }
           });
+        };
+
+        container.querySelector('.delete-playlist-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMenu(false);
+          triggerDelete();
+        });
+
+        container.querySelector('.delete-action')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMenu(false);
+          triggerDelete();
         });
 
         // "Add songs" live search
@@ -324,12 +391,14 @@ const PlaylistView = (() => {
                 btn.addEventListener('click', async () => {
                   try {
                     await AuraAPI.post(`/playlists/${pl.id}/tracks`, { uris: [`aura:track:${song.id}`] });
-                    tracks.push(song);
-                    trackIds.push(song.id);
+                    if (!tracks.some(t => String(t.id) === String(song.id))) {
+                      tracks.push(song);
+                      trackIds.push(song.id);
+                    }
                     btn.disabled = true;
                     btn.textContent = 'Added';
                     renderTable();
-                    if (window.showToast) window.showToast(`Added "${song.title}" to playlist`);
+                    if (window.showToast) window.showToast(`Added to "${pl.name || pl.title}"`);
                   } catch (err) {
                     if (window.showToast) window.showToast('Could not add song', 'error');
                   }

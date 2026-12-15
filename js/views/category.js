@@ -30,10 +30,10 @@ const CategoryView = (() => {
       const tracks = res.tracks?.items || [];
       const trackIds = tracks.map(t => t.id);
 
-      const headerColor = category.color || '#1db954';
+      const headerColor = category.color || '#E5A93C';
       const headerBg = headerColor.includes('gradient')
         ? headerColor
-        : `linear-gradient(180deg, ${headerColor} 0%, rgba(18,18,18,0.85) 100%)`;
+        : `linear-gradient(180deg, ${headerColor} 0%, rgba(18,17,16,0.85) 100%)`;
       const coverContent = category.image
         ? `<img src="${escapeHtml(category.image)}" alt="${escapeHtml(category.name)}" class="hero-cover-img">`
         : `<i class="${escapeHtml(category.icon || 'fa-solid fa-music')}"></i>`;

@@ -262,22 +262,34 @@ const AuraAPI = (() => {
     }));
   };
 
+  const sortedUserPlaylists = () =>
+    [...userPlaylists()]
+      .map((p) => ({
+        ...p,
+        name: p.name || p.title,
+        title: p.title || p.name,
+        builtin: false,
+        owner: 'You'
+      }))
+      .sort((a, b) => (Number(b.createdAt || 0) || Date.parse(b.createdAt || 0) || 0) - (Number(a.createdAt || 0) || Date.parse(a.createdAt || 0) || 0));
+
   const allPlaylists = () => [
+    ...sortedUserPlaylists(),
     ...catalogPlaylists().map((p) => ({
       ...p,
       name: p.name || p.title,
       title: p.title || p.name,
       builtin: true,
       owner: 'AuraWave'
-    })),
-    ...userPlaylists().map((p) => ({
-      ...p,
-      name: p.name || p.title,
-      title: p.title || p.name,
-      builtin: false,
-      owner: 'You'
     }))
   ];
+
+  const nextDefaultPlaylistName = () => {
+    const existing = new Set(allPlaylists().map((p) => String(p.name || p.title || '').trim().toLowerCase()));
+    let n = 1;
+    while (existing.has(`my playlist #${n}`)) n += 1;
+    return `My Playlist #${n}`;
+  };
 
   const findPlaylist = (id) => {
     const rawId = String(id || '').trim();
@@ -372,7 +384,7 @@ const AuraAPI = (() => {
   }
 
   function idsFrom({ body = {}, query = {} }) {
-    let ids = body.ids || (body.uris || []).map((u) => parseUri(u).id);
+    let ids = body.ids || body.songIds || (body.uris || []).map((u) => parseUri(u).id);
     if ((!ids || !ids.length) && query.ids) ids = query.ids.split(',');
     ids = (ids || []).map(String);
     if (!ids.length) throw new ApiError(400, 'No ids provided');
@@ -495,8 +507,39 @@ const AuraAPI = (() => {
     return { daily_mixes: [], because_you_played: null, trending: [] };
   });
 
+  const findArtist = (idOrName) => {
+    const raw = String(idOrName || '').trim();
+    if (!raw) return null;
+    const stripped = raw.replace(/^artist-/i, '');
+    const targetSlug = slug(stripped);
+    const lower = raw.toLowerCase();
+    return artistsOf().find((a) =>
+      a.id === raw ||
+      a.legacyId === raw ||
+      a.id === stripped ||
+      a.name.toLowerCase() === lower ||
+      (targetSlug && (a.id === targetSlug || slug(a.name) === targetSlug))
+    ) || null;
+  };
+
+  const findAlbum = (idOrName) => {
+    const raw = String(idOrName || '').trim();
+    if (!raw) return null;
+    const stripped = raw.replace(/^album-/i, '');
+    const targetSlug = slug(stripped);
+    const lower = raw.toLowerCase();
+    return albumsOf().find((a) =>
+      a.id === raw ||
+      a.legacyId === raw ||
+      a.id === stripped ||
+      (a.name && a.name.toLowerCase() === lower) ||
+      (a.title && a.title.toLowerCase() === lower) ||
+      (targetSlug && (a.id === targetSlug || slug(a.name) === targetSlug))
+    ) || null;
+  };
+
   route('GET', '/artists/:id/related', ({ params }) => {
-    const a = artistsOf().find((x) => x.id === params.id || x.legacyId === params.id || slug(x.name) === slug(params.id)) || notFound('Artist');
+    const a = findArtist(params.id) || notFound('Artist');
     if (typeof window !== 'undefined' && window.AuraRecommend) {
       return { artists: window.AuraRecommend.relatedArtists(a.name) };
     }
@@ -545,18 +588,18 @@ const AuraAPI = (() => {
   route('GET', '/albums', ({ query }) => page(albumsOf(), query, '/albums'));
 
   route('GET', '/albums/:id', ({ params }) => {
-    const a = albumsOf().find((x) => x.id === params.id || x.legacyId === params.id || x.id === params.id.replace(/^album-/, '')) || notFound('Album');
+    const a = findAlbum(params.id) || notFound('Album');
     return { ...a, tracks: a.trackIds.map(trackById).filter(Boolean) };
   });
 
   route('GET', '/artists', ({ query }) => page(artistsOf(), query, '/artists'));
 
   route('GET', '/artists/:id', ({ params }) => {
-    return artistsOf().find((a) => a.id === params.id || a.legacyId === params.id || a.id === params.id.replace(/^artist-/, '')) || notFound('Artist');
+    return findArtist(params.id) || notFound('Artist');
   });
 
   route('GET', '/artists/:id/top-tracks', ({ params }) => {
-    const a = artistsOf().find((x) => x.id === params.id || x.legacyId === params.id || x.id === params.id.replace(/^artist-/, '')) || notFound('Artist');
+    const a = findArtist(params.id) || notFound('Artist');
     const plays = recent().map(String);
     const mine = getCatalogSongs()
       .filter((s) => s.artist.toLowerCase() === a.name.toLowerCase())
@@ -565,7 +608,7 @@ const AuraAPI = (() => {
   });
 
   route('GET', '/artists/:id/albums', ({ params, query }) => {
-    const a = artistsOf().find((x) => x.id === params.id || x.legacyId === params.id || x.id === params.id.replace(/^artist-/, '')) || notFound('Artist');
+    const a = findArtist(params.id) || notFound('Artist');
     return page(albumsOf().filter((al) => al.artist.toLowerCase() === a.name.toLowerCase()), query, `/artists/${a.id}/albums`);
   });
 
@@ -760,11 +803,25 @@ const AuraAPI = (() => {
   });
 
   /* ---------- 5. PLAYLISTS (USER & CATALOG) ---------- */
-  route('GET', '/me/playlists', ({ query }) => page(allPlaylists().map(plDto), query, '/me/playlists'));
+  route('GET', '/me/playlists', ({ query }) => {
+    const q = { ...query, limit: Math.min(100, Math.max(1, parseInt(query.limit, 10) || 50)) };
+    const arr = sortedUserPlaylists().map(plDto);
+    const limit = q.limit;
+    const offset = Math.max(0, parseInt(q.offset, 10) || 0);
+    const link = (o) => `/me/playlists?limit=${limit}&offset=${o}`;
+    return {
+      items: arr.slice(offset, offset + limit),
+      total: arr.length,
+      limit,
+      offset,
+      next: offset + limit < arr.length ? link(offset + limit) : null,
+      previous: offset > 0 ? link(Math.max(0, offset - limit)) : null
+    };
+  });
 
   const handleCreatePlaylist = ({ body }) => {
-    const name = String(body.name || '').trim();
-    if (!name) throw new ApiError(400, 'Playlist name is required');
+    let name = String(body.name || '').trim();
+    if (!name) name = nextDefaultPlaylistName();
     if (name.length > 40) throw new ApiError(400, 'Name must be 40 characters or fewer');
     if (allPlaylists().some((p) => (p.name || p.title || '').toLowerCase() === name.toLowerCase())) {
       throw new ApiError(409, 'A playlist with this name already exists');
@@ -775,9 +832,10 @@ const AuraAPI = (() => {
       title: name,
       description: String(body.description || '').slice(0, 200),
       songIds: (body.songIds || []).map(Number),
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      cover: body.cover || null
     };
-    store.set(KEYS.playlists, [...userPlaylists(), p]);
+    store.set(KEYS.playlists, [p, ...userPlaylists()]);
     emit('playlists', { id: p.id });
     return plDto(p);
   };
@@ -1083,6 +1141,11 @@ const AuraAPI = (() => {
     put: (u, b) => request('PUT', u, b),
     delete: (u, b) => request('DELETE', u, b),
     on: (name, fn) => emitter.addEventListener(name, (e) => fn(e.detail)),
+    getLikedIds: () => liked().map(Number),
+    getCuratedPlaylists: () => catalogPlaylists()
+      .filter((p) => ['pl-1', 'pl-2', 'pl-3', 'pl-4', 'pl-5'].includes(p.id))
+      .map((p) => plDto({ ...p, name: p.name || p.title, title: p.title || p.name, builtin: true, owner: 'AuraWave' })),
+    nextDefaultPlaylistName,
     registerPlayer: (a) => { adapter = a; },
     recordPlay(id) {
       if (typeof window !== 'undefined' && window.AuraAuth && window.AuraAuth.getSetting) {
@@ -1097,6 +1160,7 @@ const AuraAPI = (() => {
       store.set(KEYS.recent, updated);
       emit('recent', { id });
     },
+    getQueueLength: () => userQueue().length,
     takeFromQueue() {
       const q = userQueue();
       if (!q || !q.length) return null;

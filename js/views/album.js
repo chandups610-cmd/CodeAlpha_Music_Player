@@ -40,7 +40,7 @@ const AlbumView = (() => {
       const artistSlug = slug(album.artist);
 
       container.innerHTML = `
-        <div class="album-hero hero-header" style="background: linear-gradient(180deg, rgba(60,60,80,0.8) 0%, rgba(18,18,18,0.95) 100%);">
+        <div class="album-hero hero-header" style="background: linear-gradient(180deg, rgba(40,37,31,0.85) 0%, rgba(18,17,16,0.95) 100%);">
           <div class="hero-cover album-cover-wrap">
             <img src="${escapeHtml(album.cover || 'assets/cover1.jpg')}" alt="${escapeHtml(album.title || album.name)}" class="hero-cover-img">
           </div>

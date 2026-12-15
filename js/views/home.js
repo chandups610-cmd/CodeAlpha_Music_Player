@@ -29,12 +29,15 @@ window.AuraViews.home = {
     // Fetch data from AuraAPI
     const [recentRes, plRes, recRes] = await Promise.all([
       AuraAPI.get('/me/player/recently-played?limit=20').catch(() => ({ items: [] })),
-      AuraAPI.get('/me/playlists').catch(() => ({ items: [] })),
+      AuraAPI.get('/me/playlists?limit=100').catch(() => ({ items: [] })),
       AuraAPI.get('/me/recommendations').catch(() => ({ daily_mixes: [], trending: [], because_you_played: null }))
     ]);
 
     const recentTracks = recentRes.items || [];
-    const allPlaylists = plRes.items || [];
+    let userPlaylists = plRes.items || [];
+    const curatedPlaylists = (AuraAPI && typeof AuraAPI.getCuratedPlaylists === 'function')
+      ? AuraAPI.getCuratedPlaylists()
+      : [];
     const dailyMixes = recRes.daily_mixes || [];
     const trendingTracks = recRes.trending || [];
     const becauseYouPlayed = recRes.because_you_played;
@@ -47,59 +50,85 @@ window.AuraViews.home = {
       <div class="quick-access-grid" id="quick-access-grid"></div>
     `;
 
-    // Populate 6 Quick-Access Tiles (Liked songs + recent playlists)
+    // Populate Quick-Access Tiles: Liked Songs + all user-created playlists + Today's Top Hits, Deep Focus & Ambient, Synthwave & Cyberpunk, Sunset Chillout, Late Night Lo-Fi
     const quickGrid = greetingSection.querySelector('#quick-access-grid');
-    const quickItems = [];
-
-    // Tile 1: Liked Songs
-    quickItems.push({
-      id: 'pl-liked',
-      title: 'Liked Songs',
-      cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
-      type: 'liked'
-    });
-
-    // Tiles 2-6: Up to 5 playlists
-    allPlaylists.slice(0, 5).forEach(pl => {
-      quickItems.push({
-        id: pl.id,
-        title: pl.name || pl.title,
-        cover: pl.cover || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
-        type: 'playlist'
-      });
-    });
-
-    quickItems.forEach(item => {
-      const tile = document.createElement('div');
-      tile.className = 'quick-card';
-      tile.setAttribute('tabindex', '0');
-      tile.setAttribute('role', 'button');
-      tile.setAttribute('aria-label', `Play ${item.title}`);
-
-      tile.innerHTML = `
-        <img src="${item.cover}" alt="" class="quick-thumb">
-        <span class="quick-title">${item.title}</span>
-        <button type="button" class="quick-play-btn" aria-label="Play ${item.title}" title="Play">
-          <i class="fa-solid fa-play"></i>
-        </button>
-      `;
-
-      tile.querySelector('.quick-play-btn').onclick = (e) => {
-        e.stopPropagation();
-        if (item.type === 'liked') {
-          AuraAPI.put('/me/player/play', { context_uri: 'aura:user:liked' });
-        } else {
-          AuraAPI.put('/me/player/play', { context_uri: `aura:playlist:${item.id}` });
+    const renderQuickGrid = (createdList) => {
+      quickGrid.innerHTML = '';
+      const quickItems = [
+        {
+          id: 'pl-liked',
+          title: 'Liked Songs',
+          cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+          type: 'liked'
         }
-      };
+      ];
 
-      tile.onclick = () => {
-        if (item.type === 'liked') window.location.hash = '#liked';
-        else window.location.hash = `#playlist/${item.id}`;
-      };
+      (createdList || []).forEach(pl => {
+        quickItems.push({
+          id: pl.id,
+          title: pl.name || pl.title,
+          cover: pl.cover || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
+          type: 'playlist'
+        });
+      });
 
-      quickGrid.appendChild(tile);
-    });
+      curatedPlaylists.forEach(pl => {
+        if (!quickItems.some(x => x.id === pl.id)) {
+          quickItems.push({
+            id: pl.id,
+            title: pl.name || pl.title,
+            cover: pl.cover || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
+            type: 'playlist'
+          });
+        }
+      });
+
+      quickItems.forEach(item => {
+        const tile = document.createElement('div');
+        tile.className = 'quick-card';
+        tile.setAttribute('tabindex', '0');
+        tile.setAttribute('role', 'button');
+        tile.setAttribute('aria-label', `Play ${item.title}`);
+
+        tile.innerHTML = `
+          <img src="${item.cover}" alt="" class="quick-thumb">
+          <span class="quick-title">${item.title}</span>
+          <button type="button" class="quick-play-btn" aria-label="Play ${item.title}" title="Play">
+            <i class="fa-solid fa-play"></i>
+          </button>
+        `;
+
+        tile.querySelector('.quick-play-btn').onclick = (e) => {
+          e.stopPropagation();
+          if (item.type === 'liked') {
+            AuraAPI.put('/me/player/play', { context_uri: 'aura:user:liked' });
+          } else {
+            AuraAPI.put('/me/player/play', { context_uri: `aura:playlist:${item.id}` });
+          }
+        };
+
+        tile.onclick = () => {
+          if (item.type === 'liked') window.location.hash = '#liked';
+          else window.location.hash = `#playlist/${item.id}`;
+        };
+
+        quickGrid.appendChild(tile);
+      });
+    };
+
+    renderQuickGrid(userPlaylists);
+
+    if (window.AuraAPI && typeof window.AuraAPI.on === 'function') {
+      AuraAPI.on('playlists', async () => {
+        if (!document.body.contains(container)) return;
+        try {
+          const latest = await AuraAPI.get('/me/playlists?limit=100');
+          if (!document.body.contains(container)) return;
+          userPlaylists = latest.items || [];
+          renderQuickGrid(userPlaylists);
+        } catch (_) {}
+      });
+    }
 
     container.appendChild(greetingSection);
 
@@ -148,23 +177,23 @@ window.AuraViews.home = {
         </div>
       </div>
       <div class="mood-cards-grid">
-        <div class="mood-card mood-chill" style="background: linear-gradient(135deg, #1e3a5f 0%, #0284c7 60%, #0f172a 100%);" data-cat="cat-chill" role="button" tabindex="0">
+        <div class="mood-card mood-chill" style="background: linear-gradient(135deg, #181614 0%, #2E2A26 60%, #121110 100%);" data-cat="cat-chill" role="button" tabindex="0">
           <span class="mood-name">Chill</span>
           <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80" alt="" class="mood-img">
         </div>
-        <div class="mood-card mood-workout" style="background: linear-gradient(135deg, #7f1d1d 0%, #e11d48 55%, #2e1065 100%);" data-cat="cat-workout" role="button" tabindex="0">
+        <div class="mood-card mood-workout" style="background: linear-gradient(135deg, #1E1C1A 0%, #28251F 55%, #8C5E2A 100%);" data-cat="cat-workout" role="button" tabindex="0">
           <span class="mood-name">Workout</span>
           <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=300&q=80" alt="" class="mood-img">
         </div>
-        <div class="mood-card mood-focus" style="background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #0f172a 100%);" data-cat="cat-focus" role="button" tabindex="0">
+        <div class="mood-card mood-focus" style="background: linear-gradient(135deg, #181614 0%, #1E1C1A 55%, #2E2A26 100%);" data-cat="cat-focus" role="button" tabindex="0">
           <span class="mood-name">Deep Focus</span>
           <img src="assets/covers/deep-focus-01.svg" alt="" class="mood-img">
         </div>
-        <div class="mood-card mood-ambient" style="background: linear-gradient(135deg, #312e81 0%, #7c3aed 55%, #0f172a 100%);" data-cat="cat-ambient" role="button" tabindex="0">
+        <div class="mood-card mood-ambient" style="background: linear-gradient(135deg, #181614 0%, #28251F 55%, #8C5E2A 100%);" data-cat="cat-ambient" role="button" tabindex="0">
           <span class="mood-name">Ambient</span>
           <img src="assets/covers/ambient-01.svg" alt="" class="mood-img">
         </div>
-        <div class="mood-card mood-party" style="background: linear-gradient(135deg, #581c87 0%, #a855f7 55%, #9d174d 100%);" data-cat="cat-party" role="button" tabindex="0">
+        <div class="mood-card mood-party" style="background: linear-gradient(135deg, #1E1C1A 0%, #8C5E2A 55%, #E5A93C 100%);" data-cat="cat-party" role="button" tabindex="0">
           <span class="mood-name">Party</span>
           <img src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=300&q=80" alt="" class="mood-img">
         </div>
