@@ -34,7 +34,7 @@ Experience the player live in your browser:
 *Smooth theme switching with CSS tokens, dynamic gradient backdrop, and interactive heart scaling micro-interactions.*
 
 ### 4. Mobile & Tablet Responsive View
-![Mobile & Tablet Experience](./assets/screenshots/desktop-main-preview.png)
+![Mobile & Tablet Experience](./assets/screenshots/mobile-table-preview.png)
 *Collapsible icon-only tablet sidebar, mobile bottom tab bar, floating mini-player, and slide-up full-screen Now Playing overlay.*
 
 ---
