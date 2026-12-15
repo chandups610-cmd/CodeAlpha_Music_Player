@@ -12,7 +12,7 @@
 
 Experience the player live in your browser:
 
-- **🌐 Live Demo (Netlify):** [https://your-app-name.netlify.app](https://your-app-name.netlify.app) *(Replace with your Netlify deployment URL)*
+- **🌐 Live Demo (Netlify):** [https://your-app-name.netlify.app](https://brilliant-pasca-bb2712.netlify.app/#login) *(Replace with your Netlify deployment URL)*
 - **🌐 Live Demo (GitHub Pages):** [https://<your-username>.github.io/<your-repo-name>/](https://<your-username>.github.io/<your-repo-name>/) *(Replace with your GitHub Pages URL)*
 
 ---
