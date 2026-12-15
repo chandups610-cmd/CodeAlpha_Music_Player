@@ -3323,14 +3323,23 @@ function recordRecentPlaylist(playlistId) {
 
 // 1. HOME VIEW
 function renderHomeView() {
+  // When AuraRouter + HomeView manages #home, never overwrite HomeView's quick-access grid
+  if (window.AuraRouter && document.getElementById("router-view-container")) {
+    return;
+  }
+
+  const viewHomeEl = document.getElementById("view-home");
+  if (!viewHomeEl) return;
+
   // Update Greeting Heading
-  const greetingEl = document.getElementById("greeting-heading");
+  const greetingEl = viewHomeEl.querySelector("#greeting-heading");
   if (greetingEl) {
     greetingEl.textContent = getTimeGreeting();
   }
 
-  // Quick Access 6-Grid of Recent Playlists
-  const quickGrid = document.getElementById("quick-access-grid");
+  // Quick Access Grid of Playlists
+  const quickGrid = viewHomeEl.querySelector("#quick-access-grid");
+  if (!quickGrid) return;
   const allPlaylists = getAllPlaylists();
   
   // Fill from recent playlists in localStorage; fallback to default playlists
@@ -8539,7 +8548,6 @@ if (document.readyState === 'loading') {
       const res = await AuraAPI.get('/me/player/recently-played');
       if (res && res.items) {
         state.recentlyPlayed = res.items.map(t => Number(t.id));
-        if (state.currentView === 'home') renderHomeView();
         if (window.NowPlayingMarker) window.NowPlayingMarker.apply();
       }
     } catch (e) {}

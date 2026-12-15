@@ -47,11 +47,11 @@ window.AuraViews.home = {
     greetingSection.className = 'home-greeting-section';
     greetingSection.innerHTML = `
       <h1 class="greeting-heading">${greetingText}</h1>
-      <div class="quick-access-grid" id="quick-access-grid"></div>
+      <div class="quick-access-grid" id="home-quick-access-grid"></div>
     `;
 
     // Populate Quick-Access Tiles: Liked Songs + all user-created playlists + Today's Top Hits, Deep Focus & Ambient, Synthwave & Cyberpunk, Sunset Chillout, Late Night Lo-Fi
-    const quickGrid = greetingSection.querySelector('#quick-access-grid');
+    const quickGrid = greetingSection.querySelector('#home-quick-access-grid');
     const renderQuickGrid = (createdList) => {
       quickGrid.innerHTML = '';
       const quickItems = [
