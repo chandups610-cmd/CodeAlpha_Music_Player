@@ -175,7 +175,34 @@ const AuraAPI = (() => {
     ];
   };
 
-  const userPlaylists = () => store.get(KEYS.playlists, []);
+  const DEFAULT_USER_PLAYLISTS = [
+    {
+      id: 'pl_user_1',
+      name: 'Playlist 1',
+      title: 'Playlist 1',
+      description: 'Your personal mix of favorite vibes.',
+      songIds: [1, 3, 8],
+      createdAt: 1700000002000,
+      cover: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80'
+    },
+    {
+      id: 'pl_user_2',
+      name: 'Playlist 2',
+      title: 'Playlist 2',
+      description: 'Saved tracks for chill listening.',
+      songIds: [4, 10, 36],
+      createdAt: 1700000001000,
+      cover: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80'
+    }
+  ];
+
+  const userPlaylists = () => {
+    const existing = store.get(KEYS.playlists, null);
+    if (Array.isArray(existing)) return existing;
+    const seeded = DEFAULT_USER_PLAYLISTS.map((p) => ({ ...p, songIds: [...p.songIds] }));
+    store.set(KEYS.playlists, seeded);
+    return seeded;
+  };
   const userQueue = () => store.get(KEYS.queue, []);
   const liked = () => store.get(KEYS.liked, [1, 2, 4]); // default favorites
   const recent = () => store.get(KEYS.recent, [1, 4, 2, 9]); // default recents
