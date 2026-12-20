@@ -12,8 +12,8 @@
 
 Experience the player live in your browser:
 
-- **🌐 Live Demo (Vercel):** (https://musicplayercodeaplha-delta.vercel.app) *(Replace with your actual Vercel deployment URL)*
-- **🌐 Live Demo (GitHub Pages):** (https://github.com/chandups610-cmd/CodeAlpha_Music_Player.git) *(Replace with your GitHub Pages URL)*
+- **🌐 Live Demo (Vercel):** (https://musicplayercodeaplha-delta.vercel.app) 
+- **🌐 Live Demo (GitHub Pages):** (https://github.com/chandups610-cmd/CodeAlpha_Music_Player.git) 
 
 ---
 
