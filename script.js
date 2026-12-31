@@ -971,13 +971,23 @@ const ctxMoveDown = document.getElementById("ctx-move-down");
 // ==========================================================================
 
 function escapeHtml(str) {
-  if (typeof str !== "string") return "";
-  return str
+  if (str === null || str === undefined) return "";
+  return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function sanitizeUrl(url, fallback = "") {
+  if (typeof url !== "string") return fallback;
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  if (/^(https?:\/\/|\/|\.\/|\.\.\/|assets\/|data:image\/|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
 }
 
 function openModal(modalId) {
@@ -3548,17 +3558,7 @@ function normalizeStr(str) {
     .replace(/\s+/g, " ");
 }
 
-// Safe HTML Escaping
-function escapeHtml(str) {
-  if (!str) return "";
-  return str
-    .toString()
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
+// (escapeHtml is defined globally above to avoid duplication)
 
 // Highlight occurrences of query words with <mark class="search-highlight">
 function highlightMatch(text, query) {
