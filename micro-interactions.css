@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Aurawave — Global UI Micro-Interactions Standard
+   Accessible, GPU-composited (transform & opacity), respects reduced motion.
+   ========================================================================== */
+
+:root {
+  --mi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mi-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mi-duration-fast: 180ms;
+  --mi-duration-med: 320ms;
+  --mi-duration-slow: 480ms;
+  --mi-accent: #E5A93C;
+}
+
+/* 1. Search expand */
+.top-search-wrap,
+.mobile-search-input-wrap {
+  transition: transform var(--mi-duration-med) var(--mi-ease-out),
+              box-shadow var(--mi-duration-med) var(--mi-ease-out),
+              border-color var(--mi-duration-fast) ease;
+}
+.top-search-wrap:focus-within,
+.mobile-search-input-wrap:focus-within {
+  transform: scaleX(1.02);
+  box-shadow: 0 0 0 2px rgba(229, 169, 60, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* 2. Skeleton handoff & 18. Grey shapes */
+.mi-skeleton,
+.skeleton-card,
+.skeleton-row {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+.mi-skeleton::after,
+.skeleton-card::after,
+.skeleton-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: mi-shimmer 1.3s ease-in-out infinite;
+}
+@keyframes mi-shimmer {
+  100% { transform: translateX(100%); }
+}
+.mi-handoff-in {
+  animation: mi-handoff var(--mi-duration-med) var(--mi-ease-out) both;
+}
+@keyframes mi-handoff {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 3. Tab pill glide & 17. Tab glide */
+.mi-tab-container {
+  position: relative;
+}
+.mi-tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(229, 169, 60, 0.18);
+  border: 1px solid rgba(229, 169, 60, 0.35);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--mi-duration-med) var(--mi-ease-spring),
+              width var(--mi-duration-med) var(--mi-ease-spring),
+              opacity var(--mi-duration-fast) ease;
+}
+
+/* 4. Toggle squash */
+.sidebar-toggle-btn:active,
+.mobile-menu-btn:active,
+.icon-btn:active,
+.toggle-switch:active,
+input[type="checkbox"]:active {
+  transform: scale(0.92, 1.06);
+  transition: transform 110ms var(--mi-ease-spring);
+}
+
+/* 5. Origin-aware menu */
+.profile-menu,
+.context-menu,
+.popover,
+[role="menu"] {
+  transform-origin: top right;
+  transition: transform var(--mi-duration-fast) var(--mi-ease-out),
+              opacity var(--mi-duration-fast) var(--mi-ease-out);
+}
+.profile-menu.open,
+.profile-menu[aria-hidden="false"],
+.context-menu.open {
+  animation: mi-menu-pop var(--mi-duration-fast) var(--mi-ease-spring) both;
+}
+@keyframes mi-menu-pop {
+  from { opacity: 0; transform: scale(0.92) translateY(-4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 6. Magnetic button */
+.btn-play-hero,
+.btn-primary,
+.play-playlist-btn,
+.mi-magnetic {
+  transition: transform var(--mi-duration-fast) var(--mi-ease-out),
+              box-shadow var(--mi-duration-fast) ease;
+  will-change: transform;
+}
+
+/* 7. Button to progress */
+.mi-btn-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.mi-btn-loading::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: mi-spin 0.65s linear infinite;
+}
+@keyframes mi-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 8. Velocity tilt & 11. Growing card & 15. Gallery stretch */
+.music-card,
+.mood-card,
+.track-card,
+.album-card,
+.artist-card,
+.playlist-card {
+  transition: transform var(--mi-duration-med) var(--mi-ease-out),
+              box-shadow var(--mi-duration-med) var(--mi-ease-out);
+  will-change: transform;
+}
+.music-card:hover,
+.mood-card:hover,
+.track-card:hover,
+.album-card:hover,
+.artist-card:hover,
+.playlist-card:hover {
+  transform: translateY(-4px) scale(1.025);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+}
+.mi-gallery-stretch {
+  transition: transform var(--mi-duration-med) var(--mi-ease-spring);
+}
+
+/* 9. Hold to confirm */
+.mi-hold-btn {
+  position: relative;
+  overflow: hidden;
+}
+.mi-hold-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(239, 68, 68, 0.35);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition: transform 600ms linear;
+}
+.mi-hold-btn.mi-holding::before {
+  transform: scaleX(1);
+}
+
+/* 10. Liquid hearts */
+.mi-heart-pop {
+  animation: mi-liquid-heart 420ms var(--mi-ease-spring) both;
+}
+@keyframes mi-liquid-heart {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(0.75, 1.25); }
+  55%  { transform: scale(1.32, 0.85); }
+  80%  { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1); }
+}
+
+/* 12. Shrinking headline */
+.hero-title,
+.view-title {
+  transition: transform var(--mi-duration-fast) var(--mi-ease-out),
+              opacity var(--mi-duration-fast) var(--mi-ease-out);
+  transform-origin: left center;
+}
+.mi-headline-shrunk {
+  transform: scale(0.86);
+  opacity: 0.92;
+}
+
+/* 13. Drawn underline */
+.nav-item,
+.nav-link,
+.mi-underline {
+  position: relative;
+}
+.nav-link::after,
+.mi-underline::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--mi-accent);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--mi-duration-med) var(--mi-ease-out);
+}
+.nav-link:hover::after,
+.nav-link.active::after,
+.mi-underline:hover::after,
+.mi-underline.active::after {
+  transform: scaleX(1);
+}
+
+/* 14. Button to tick */
+.mi-btn-tick {
+  background-color: #16a34a !important;
+  color: #fff !important;
+  transition: background-color var(--mi-duration-fast) ease,
+              transform var(--mi-duration-fast) var(--mi-ease-spring);
+  transform: scale(1.04);
+}
+
+/* 16. Soft shake */
+.mi-shake {
+  animation: mi-soft-shake 340ms var(--mi-ease-out);
+}
+@keyframes mi-soft-shake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-5px); }
+  40%      { transform: translateX(5px); }
+  60%      { transform: translateX(-3px); }
+  80%      { transform: translateX(3px); }
+}
+
+/* 19. Page slide */
+.mi-page-slide {
+  animation: mi-slide-in var(--mi-duration-med) var(--mi-ease-out) both;
+}
+@keyframes mi-slide-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* 20. Curtain */
+.mi-curtain {
+  animation: mi-curtain-reveal var(--mi-duration-slow) var(--mi-ease-out) both;
+}
+@keyframes mi-curtain-reveal {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to   { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* Accessibility: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mi-skeleton::after,
+  .skeleton-card::after,
+  .skeleton-row::after {
+    animation: none !important;
+  }
+}
