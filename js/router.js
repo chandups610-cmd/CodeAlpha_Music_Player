@@ -247,7 +247,8 @@ const AuraRouter = (() => {
     const isAuth = window.AuraAuth ? window.AuraAuth.isAuthenticated() : false;
 
     if (isAuth && isAuthRoute) {
-      const dest = (returnTarget && returnTarget !== '#login' && returnTarget !== '#signup') ? returnTarget : '#home';
+      const safeTarget = (typeof returnTarget === 'string' && returnTarget.startsWith('#')) ? returnTarget : '#home';
+      const dest = (safeTarget !== '#login' && safeTarget !== '#signup') ? safeTarget : '#home';
       window.location.replace(dest);
       return;
     }
