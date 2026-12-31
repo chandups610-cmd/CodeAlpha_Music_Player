@@ -10,6 +10,7 @@
   </script>
   <meta name="theme-color" content="#121110">
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; media-src 'self' blob: data:; connect-src 'self' https:;">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Aurawave</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -203,7 +204,7 @@
 
           <div class="profile-dropdown-wrap">
             <button type="button" class="profile-btn" id="profile-btn" aria-label="User profile menu" aria-expanded="false" aria-haspopup="true">
-              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="profile-avatar">
+              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="profile-avatar" loading="lazy">
               <span class="profile-username">Alex Rivera</span>
               <i class="fa-solid fa-caret-down profile-caret"></i>
             </button>
